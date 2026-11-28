@@ -1,0 +1,12 @@
+import { Hono } from 'hono';
+import { requireAuth } from '../../middleware/auth';
+import { requireCompany } from '../../middleware/company';
+import type { AppEnv } from '../../types';
+import { companyCoreRoutes } from './core';
+import { teamRoutes } from './team';
+
+/** /api/c/:companyId — everything a company workspace needs, always scoped by membership. */
+export const companyRoutes = new Hono<AppEnv>()
+  .use('*', requireAuth, requireCompany)
+  .route('/', companyCoreRoutes)
+  .route('/', teamRoutes);
