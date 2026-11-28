@@ -1,1 +1,5 @@
-export { Overview, UploadPage, ReviewList, ReviewDetail, ActivityPage, EmissionsPage, InsightsPage, ReportsPage, CompliancePage, EvidencePage, AuditPage, TeamPage, SettingsPage } from './placeholders';
+export { ActivityPage } from './Activity';
+export { AuditPage } from './Audit';
+export { ReviewDetail, ReviewList } from './Review';
+export { UploadPage } from './Upload';
+export { CompliancePage, EmissionsPage, EvidencePage, InsightsPage, Overview, ReportsPage, SettingsPage, TeamPage } from './placeholders';

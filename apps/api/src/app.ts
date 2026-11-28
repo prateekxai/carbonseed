@@ -4,6 +4,7 @@ import { loadSession } from './middleware/auth';
 import { baseContext, originCheck } from './middleware/context';
 import { adminRoutes } from './routes/admin/index';
 import { authRoutes } from './routes/auth';
+import { fileRoutes } from './routes/files';
 import { companyRoutes } from './routes/company/index';
 import { healthRoutes } from './routes/health';
 import { inviteRoutes } from './routes/invites';
@@ -17,6 +18,7 @@ const routes = new Hono<AppEnv>()
   .route('/auth', authRoutes)
   .route('/leads', leadRoutes)
   .route('/invites', inviteRoutes)
+  .route('/files', fileRoutes)
   .route('/c/:companyId', companyRoutes)
   .route('/admin', adminRoutes);
 

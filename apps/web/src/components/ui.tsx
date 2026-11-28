@@ -231,7 +231,7 @@ export function Stat({ label, value, sub, tone }: { label: ReactNode; value: Rea
 
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={clsx('overflow-x-auto', className)}>
+    <div className={clsx('relative overflow-x-auto', className)}>
       <table className="w-full min-w-[560px] border-collapse text-left text-sm">{children}</table>
     </div>
   );
@@ -239,9 +239,9 @@ export function Table({ children, className }: { children: ReactNode; className?
 export function Th({ children, className }: { children?: ReactNode; className?: string }) {
   return <th className={clsx('border-b border-line bg-surface px-3 py-2 text-xs font-medium tracking-wide text-ink-faint uppercase sm:px-4', className)}>{children}</th>;
 }
-export function Td({ children, className, colSpan }: { children?: ReactNode; className?: string; colSpan?: number }) {
+export function Td({ children, className, colSpan, title }: { children?: ReactNode; className?: string; colSpan?: number; title?: string }) {
   return (
-    <td colSpan={colSpan} className={clsx('border-b border-line-muted px-3 py-2.5 align-top text-ink-soft sm:px-4', className)}>
+    <td colSpan={colSpan} title={title} className={clsx('border-b border-line-muted px-3 py-2.5 align-top text-ink-soft sm:px-4', className)}>
       {children}
     </td>
   );
