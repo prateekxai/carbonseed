@@ -1,0 +1,34 @@
+{
+  "name": "@carbonseed/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./workerd": "./src/generated/workerd/client.ts",
+    "./node": "./src/generated/node/client.ts",
+    "./seed": "./src/seed/index.ts"
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "postinstall": "prisma generate",
+    "setup": "tsx scripts/setup.ts",
+    "migrate": "tsx scripts/setup.ts --migrate-only",
+    "seed": "tsx scripts/setup.ts --seed-only",
+    "studio": "tsx scripts/studio.ts",
+    "migrate:dev": "tsx scripts/migrate-dev.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "^8.23.1",
+    "dotenv": "^18.0.10",
+    "@carbonseed/shared": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@types/pg": "^8.16.0",
+    "prisma": "7.10.1",
+    "tsx": "^4.23.15"
+  }
+}

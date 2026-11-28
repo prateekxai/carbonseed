@@ -1,0 +1,10 @@
+# Cloudflare Pages project "carbonseed" (static SPA + prerendered public pages + /api proxy function)
+name = "carbonseed"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-20"
+compatibility_flags = ["nodejs_compat"]
+
+# /api/* is forwarded to the Worker through this service binding (functions/api/[[path]].ts)
+[[services]]
+binding = "API"
+service = "carbonseed-api"

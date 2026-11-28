@@ -1,0 +1,41 @@
+{
+  "name": "carbonseed",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Energy and carbon data platform for Indian MSMEs",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/shared",
+    "packages/db",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm run dev -w @carbonseed/api\" \"npm run dev -w @carbonseed/web\"",
+    "build": "npm run build -w @carbonseed/api && npm run build -w @carbonseed/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "npm run test --workspaces --if-present",
+    "db:setup": "npm run setup -w @carbonseed/db",
+    "db:migrate": "npm run migrate -w @carbonseed/db",
+    "db:seed": "npm run seed -w @carbonseed/db",
+    "db:studio": "npm run studio -w @carbonseed/db",
+    "db:test-local": "node scripts/test-local.mjs",
+    "cf:connect-db": "node scripts/connect-db.mjs",
+    "deploy:api": "npm run deploy -w @carbonseed/api",
+    "deploy:web": "npm run deploy -w @carbonseed/web"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.0.7",
+    "dotenv": "^18.0.10",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}
