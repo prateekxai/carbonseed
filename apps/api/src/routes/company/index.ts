@@ -5,6 +5,7 @@ import type { AppEnv } from '../../types';
 import { calcRoutes } from './calc';
 import { companyCoreRoutes } from './core';
 import { documentRoutes } from './documents';
+import { recordRoutes } from './records';
 import { reviewRoutes } from './review';
 import { teamRoutes } from './team';
 
@@ -15,4 +16,5 @@ export const companyRoutes = new Hono<AppEnv>()
   .route('/', teamRoutes)
   .route('/', documentRoutes)
   .route('/', reviewRoutes)
-  .route('/', calcRoutes);
+  .route('/', calcRoutes)
+  .route('/', recordRoutes);

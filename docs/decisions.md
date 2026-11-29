@@ -61,3 +61,13 @@ Each entry: what was ambiguous → what I chose → why. Newest decisions are ap
 36. **Default period** on the emissions and insights pages is the current Indian fiscal year (1 April – 31 March).
 37. **Insight thresholds** are company settings, with defaults PF 0.90, contract demand under-use below 75% for 3 consecutive months, and a ±5% price change. The text never quotes tariff rules, only the numbers from the company's own bills.
 38. **Chart colours**: blue `#257de0` = electricity / Scope 2, orange `#f47230` = fuel / Scope 1, on every chart. The pair was checked with the dataviz palette validator (CVD ΔE 26.6, pass). Orange is below 3:1 contrast on white, so every chart has a legend and a table of the same numbers.
+
+## Reports and records (step 6)
+
+39. **Report language.** Generated reports (XLSX/PDF/DOCX/ZIP) are in English, since they go to EU importers, verifiers and listed customers. The app UI stays bilingual.
+40. **Which numbers a report uses.** If a calculation run is chosen, the report uses it; otherwise the latest *locked* run for exactly that period; otherwise live approved data. The report states which. The CBAM pack PDF is watermarked "NOT LOCKED" when it isn't based on a locked run.
+41. **Monitoring plan**: an editable DOCX (`docx`) with "DRAFT FOR VERIFIER REVIEW" in every page header and footer, plus a PDF (`pdf-lib`) with a diagonal "Draft for verifier review" watermark on every page. The `docx` library has no true watermark API, so the DOCX uses header text instead.
+42. **BRSR supplier sheet** converts electricity to GJ exactly (1 kWh = 0.0036 GJ). Fuel energy in GJ is left blank with a note, because it needs supplier calorific values, which we do not invent.
+43. **Verification pack** contents: `data/*.csv` (all activity versions, extractions, corrections, factors), `calculation_runs/*.json`, `audit/` (CSV, JSONL and chain verification result), `evidence/` (source files, capped at 60 MB per pack with an index noting anything left out) and `manifest.json` + `MANIFEST.sha256`, which can be checked with `sha256sum -c`. Demo documents are rendered as labelled placeholder PDFs.
+44. **Compliance records** are ordinary editable records labelled "Record-keeping support" (unlike activity data, they are not append-only), and every create or edit is audit-logged. The daily cron creates reminders for SPCB consents expiring within 30 days and pilots ending within 14 days. The overview also checks consent expiry live, so reminders show before the cron first runs.
+45. **Worker bundle size** is about 2.1 MB gzipped (Prisma query compiler, `docx`, `pdf-lib`, SheetJS). That is inside the Workers free-plan limit of 3 MB, but it leaves limited headroom.

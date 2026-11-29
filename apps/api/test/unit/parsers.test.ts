@@ -175,3 +175,11 @@ describe('extraction → activity mapping', () => {
     expect(convertUnit(1, 'kg', 'litre')).toBeNull();
   });
 });
+
+import { pdfSafe } from '../../src/services/pdf';
+describe('pdfSafe', () => {
+  it('maps characters the standard PDF fonts cannot draw', () => {
+    expect(pdfSafe('₹ 100 → ok • “x” – y')).toBe("Rs  100 -> ok - \"x\" - y");
+    expect(pdfSafe('Kanpur × 2')).toBe('Kanpur × 2');
+  });
+});

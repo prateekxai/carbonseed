@@ -1,8 +1,10 @@
 export { ActivityPage } from './Activity';
 export { AuditPage } from './Audit';
+export { SettingsPage, TeamPage } from './Company';
 export { EmissionsPage } from './Emissions';
 export { InsightsPage } from './Insights';
 export { Overview } from './Overview';
+export { CompliancePage, EvidencePage } from './Records';
+export { ReportsPage } from './Reports';
 export { ReviewDetail, ReviewList } from './Review';
 export { UploadPage } from './Upload';
-export { CompliancePage, EvidencePage, ReportsPage, SettingsPage, TeamPage } from './placeholders';

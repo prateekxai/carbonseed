@@ -8,6 +8,12 @@ export function pdfSafe(s: string): string {
     .replace(/[“”]/g, '"')
     .replace(/[–—]/g, '-')
     .replace(/…/g, '...')
+    .replace(/→/g, '->')
+    .replace(/←/g, '<-')
+    .replace(/≤/g, '<=')
+    .replace(/≥/g, '>=')
+    .replace(/[•▪]/g, '-')
+    .replace(/CO₂/g, 'CO2')
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, '?');
 }
 
