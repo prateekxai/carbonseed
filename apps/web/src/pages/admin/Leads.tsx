@@ -252,11 +252,7 @@ export function AdminLeadDetail() {
         <Card>
           <CardHeader title={t.admin.convert} />
           <div className="space-y-3 p-4 sm:p-5" data-testid="convert-lead">
-            {l.convertedCompany ? (
-              <LinkButton to={`/admin/companies/${l.convertedCompany.id}`} variant="secondary">
-                {t.admin.openCompany}: {l.convertedCompany.name}
-              </LinkButton>
-            ) : convert.data ? (
+            {convert.data ? (
               <>
                 <Alert kind="success">{t.admin.converted}</Alert>
                 <CopyField value={convert.data.inviteUrl} copyLabel={t.common.copy} copiedLabel={t.common.copied} />
@@ -264,6 +260,10 @@ export function AdminLeadDetail() {
                   {t.admin.openCompany}
                 </LinkButton>
               </>
+            ) : l.convertedCompany ? (
+              <LinkButton to={`/admin/companies/${l.convertedCompany.id}`} variant="secondary" className="h-auto w-full justify-start py-2 text-left whitespace-normal">
+                {t.admin.openCompany}: {l.convertedCompany.name}
+              </LinkButton>
             ) : (
               <>
                 <Field label={t.admin.convertStatus} htmlFor="cv-status">

@@ -7,7 +7,7 @@
     "dev": "vite --port 5173",
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview --port 4173",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.functions.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.functions.json && tsc -p tsconfig.e2e.json",
     "test": "vitest run",
     "e2e": "playwright test",
     "deploy": "wrangler pages deploy dist --project-name carbonseed --branch main"
@@ -40,6 +40,7 @@
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.0",
     "vitest": "^5.1.2",
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.169.0",
+    "@types/node": "^22.19.0"
   }
 }

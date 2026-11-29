@@ -91,7 +91,16 @@ function Preview({ url, mimeType, filename }: { url: string; mimeType: string; f
     return <img src={url} alt={filename} className="max-h-[75vh] w-full rounded border border-line object-contain" />;
   }
   if (mimeType === 'application/pdf') {
-    return <iframe src={url} title={filename} className="h-[60vh] w-full rounded border border-line lg:h-[75vh]" />;
+    // phone browsers rarely render PDFs inline: show a button there, the embedded viewer on large screens
+    return (
+      <>
+        <iframe src={url} title={filename} className="hidden h-[75vh] w-full rounded border border-line lg:block" />
+        <a href={url} target="_blank" rel="noreferrer" className="flex h-32 flex-col items-center justify-center gap-1 rounded border border-dashed border-line text-sm text-ink lg:hidden">
+          <span className="font-medium underline">{t.review.openFile}</span>
+          <span className="max-w-full truncate px-4 text-xs text-ink-faint">{filename}</span>
+        </a>
+      </>
+    );
   }
   return (
     <div className="flex h-48 flex-col items-center justify-center rounded border border-dashed border-line text-sm text-ink-muted">
