@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { requireAuth } from '../../middleware/auth';
 import { requireCompany } from '../../middleware/company';
 import type { AppEnv } from '../../types';
+import { calcRoutes } from './calc';
 import { companyCoreRoutes } from './core';
 import { documentRoutes } from './documents';
 import { reviewRoutes } from './review';
@@ -13,4 +14,5 @@ export const companyRoutes = new Hono<AppEnv>()
   .route('/', companyCoreRoutes)
   .route('/', teamRoutes)
   .route('/', documentRoutes)
-  .route('/', reviewRoutes);
+  .route('/', reviewRoutes)
+  .route('/', calcRoutes);
