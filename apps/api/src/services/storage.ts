@@ -1,6 +1,6 @@
 import { ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES } from '@carbonseed/shared';
 import type { Env } from '../env';
-import { badRequest } from '../lib/errors';
+import { ApiError, badRequest } from '../lib/errors';
 
 export interface UploadCheck {
   mimeType: string;
@@ -70,12 +70,24 @@ export function reportKey(companyId: string, reportId: string, filename: string)
   return `companies/${companyId}/reports/${reportId}/${safeFilename(filename)}`;
 }
 
+/** The private R2 bucket, or a clear 503 when R2 is not bound yet. */
+export function bucket(env: Env): R2Bucket {
+  if (!env.FILES) {
+    throw new ApiError(
+      503,
+      'storage_not_configured',
+      'File storage (R2) is not enabled yet. Enable R2 in the Cloudflare dashboard, then run `npm run cf:connect-db` (see docs/REPORT.md).',
+    );
+  }
+  return env.FILES;
+}
+
 export async function putObject(env: Env, key: string, bytes: Uint8Array | ArrayBuffer, contentType: string, meta: Record<string, string> = {}) {
-  await env.FILES.put(key, bytes, { httpMetadata: { contentType }, customMetadata: meta });
+  await bucket(env).put(key, bytes, { httpMetadata: { contentType }, customMetadata: meta });
 }
 
 export async function getObjectBytes(env: Env, key: string): Promise<Uint8Array | null> {
-  const obj = await env.FILES.get(key);
+  const obj = await bucket(env).get(key);
   if (!obj) return null;
   return new Uint8Array(await obj.arrayBuffer());
 }

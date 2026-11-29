@@ -9,7 +9,8 @@ export interface Env {
   HYPERDRIVE?: Hyperdrive;
   DATABASE_URL?: string;
 
-  FILES: R2Bucket;
+  /** Private R2 bucket. Optional so the Worker can run before R2 is enabled on the account. */
+  FILES?: R2Bucket;
   JOBS: Queue<JobMessage>;
 
   RL_AUTH_IP?: RateLimit;

@@ -25,7 +25,7 @@
     "db:studio": "npm run studio -w @carbonseed/db",
     "db:test-local": "node scripts/test-local.mjs",
     "cf:connect-db": "node scripts/connect-db.mjs",
-    "deploy:api": "npm run deploy -w @carbonseed/api",
+    "deploy:api": "node scripts/deploy-api.mjs",
     "deploy:web": "npm run deploy -w @carbonseed/web"
   },
   "devDependencies": {

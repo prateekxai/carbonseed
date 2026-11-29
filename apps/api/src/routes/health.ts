@@ -16,6 +16,8 @@ export const healthRoutes = new Hono<AppEnv>().get('/', async (c) => {
     status: 'ok' as const,
     service: 'carbonseed-api',
     database,
+    storage: c.env.FILES ? ('ok' as const) : ('not configured' as const),
+    queue: c.env.JOBS ? ('ok' as const) : ('not configured' as const),
     environment: c.env.APP_ENV,
     time: new Date().toISOString(),
   });

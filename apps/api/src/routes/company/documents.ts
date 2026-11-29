@@ -8,7 +8,7 @@ import { v } from '../../lib/validate';
 import { requirePermission, siteScope } from '../../middleware/company';
 import { METER_TEMPLATE_CSV } from '../../parsers/csv';
 import { enqueueJob } from '../../services/jobs';
-import { checkUpload, documentKey, putObject } from '../../services/storage';
+import { bucket, checkUpload, documentKey, putObject } from '../../services/storage';
 import type { AppEnv } from '../../types';
 
 const JOB_FOR_KIND: Partial<Record<(typeof DOCUMENT_KINDS)[number], 'extraction' | 'tally_import' | 'meter_import'>> = {
@@ -37,6 +37,7 @@ export const documentRoutes = new Hono<AppEnv>()
   .post('/documents', requirePermission('document.upload'), async (c) => {
     const db = c.get('db')!;
     const { companyId } = c.get('company');
+    bucket(c.env); // 503 early when R2 is not bound yet
     const body = await c.req.parseBody();
     const file = body.file;
     if (!(file instanceof File)) throw badRequest('file_required', 'Choose a file to upload.');

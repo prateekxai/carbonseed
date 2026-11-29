@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { verifyFileSignature } from '../lib/crypto';
 import { ApiError, dbNotConfigured, notFound } from '../lib/errors';
 import { demoDocumentPdf } from '../services/pdf';
-import { isDemoKey, safeFilename } from '../services/storage';
+import { bucket, isDemoKey, safeFilename } from '../services/storage';
 import type { AppEnv } from '../types';
 import { signingSecret } from './company/documents';
 
@@ -57,7 +57,7 @@ export const fileRoutes = new Hono<AppEnv>().get('/:kind/:id', async (c) => {
     'X-Content-Type-Options': 'nosniff',
   };
   if (demoBody) return new Response(demoBody, { headers });
-  const obj = await c.env.FILES.get(key);
+  const obj = await bucket(c.env).get(key);
   if (!obj) throw notFound('file');
   return new Response(obj.body, { headers: { ...headers, 'Content-Length': String(obj.size) } });
 });
