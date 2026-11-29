@@ -71,3 +71,10 @@ Each entry: what was ambiguous → what I chose → why. Newest decisions are ap
 43. **Verification pack** contents: `data/*.csv` (all activity versions, extractions, corrections, factors), `calculation_runs/*.json`, `audit/` (CSV, JSONL and chain verification result), `evidence/` (source files, capped at 60 MB per pack with an index noting anything left out) and `manifest.json` + `MANIFEST.sha256`, which can be checked with `sha256sum -c`. Demo documents are rendered as labelled placeholder PDFs.
 44. **Compliance records** are ordinary editable records labelled "Record-keeping support" (unlike activity data, they are not append-only), and every create or edit is audit-logged. The daily cron creates reminders for SPCB consents expiring within 30 days and pilots ending within 14 days. The overview also checks consent expiry live, so reminders show before the cron first runs.
 45. **Worker bundle size** is about 2.1 MB gzipped (Prisma query compiler, `docx`, `pdf-lib`, SheetJS). That is inside the Workers free-plan limit of 3 MB, but it leaves limited headroom.
+
+## Admin panel (step 7)
+
+46. **Cross-company review queue.** The admin queue lists pending extractions from every company. Opening one goes to that company's review screen in view-as mode, where platform users may approve or reject (the only write view-as allows) and every request is audit-logged.
+47. **Templates are versioned.** Saving a template in the admin JSON editor creates version n+1 and deactivates the old one, so earlier reports can always be traced to the template they used.
+48. **Factor versions in use are frozen.** Editing is allowed only for versions not referenced by any calculation run (checked with a JSON query over `calculation_runs.factorVersions`); otherwise the admin adds a new version. Demo factors can't be edited.
+49. **Admin invite and reset links** are shown once in a copy box, and only the token's SHA-256 is stored. Staff cannot create reset links for super_admins.

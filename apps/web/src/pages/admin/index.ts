@@ -1,1 +1,3 @@
-export { AdminOverview, AdminLeads, AdminLeadDetail, AdminCompanies, AdminCompanyDetail, AdminReviews, AdminFactors, AdminTemplates, AdminJobs, AdminAudit, AdminUsers } from './placeholders';
+export { AdminCompanies, AdminCompanyDetail } from './Companies';
+export { AdminLeadDetail, AdminLeads, AdminOverview } from './Leads';
+export { AdminAudit, AdminFactors, AdminJobs, AdminReviews, AdminTemplates, AdminUsers } from './Ops';
