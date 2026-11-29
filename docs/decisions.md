@@ -78,3 +78,10 @@ Each entry: what was ambiguous → what I chose → why. Newest decisions are ap
 47. **Templates are versioned.** Saving a template in the admin JSON editor creates version n+1 and deactivates the old one, so earlier reports can always be traced to the template they used.
 48. **Factor versions in use are frozen.** Editing is allowed only for versions not referenced by any calculation run (checked with a JSON query over `calculation_runs.factorVersions`); otherwise the admin adds a new version. Demo factors can't be edited.
 49. **Admin invite and reset links** are shown once in a copy box, and only the token's SHA-256 is stored. Staff cannot create reset links for super_admins.
+
+## Deployment and docs (steps 9–11)
+
+50. **Deploying without R2.** R2 is not enabled on the Cloudflare account (`code: 10042`), and a Worker can't deploy with a binding to a bucket that doesn't exist. `wrangler.toml` keeps the canonical `FILES` binding (local dev and tests use simulated R2); `npm run deploy:api` (`scripts/deploy-api.mjs`) probes the bucket and, when it is missing, deploys from a temporary copy of the config without that one binding, printing a warning. The code treats `FILES` as optional: file routes return `503 storage_not_configured`, and `/api/health` reports `storage`. Once the bucket exists, the next deploy includes the binding automatically.
+51. **`cf:connect-db` also handles R2.** Besides creating or updating Hyperdrive `carbonseed-db` and writing its id into `wrangler.toml`, it creates the private R2 bucket when R2 is enabled, so your listed morning steps produce a complete setup.
+52. **Report files.** `docs/REPORT.md` is the status report required by §13; `docs/OVERNIGHT_REPORT.md` is the step-by-step log; `docs/reference-notes.md` lists what was reused from the old repo.
+53. **Open Graph image** (`apps/web/public/og.png`, 1200×630) was rendered from an HTML card with Playwright, using the site's own palette and copy.
