@@ -128,7 +128,6 @@ export interface NodeSummary {
   id: number;
   device_id: string;
   device_name: string;
-  stack_name: string | null;
   status: 'online' | 'offline' | 'off';
   is_active: boolean;
   last_seen: string | null;
@@ -171,22 +170,11 @@ export interface Device {
   id: number;
   device_id: string;
   device_name: string;
-  device_type: string | null;
   factory_id: number;
-  machine_name: string | null;
-  location: string | null;
   ip_address: string | null;
-  mac_address: string | null;
-  stack_name: string | null;
-  fuel_type: string | null;
-  stack_height_m: number | null;
   stack_diameter_m: number | null;
-  sampling_interval_sec: number | null;
-  design_flow_nm3h: number | null;
-  design_co2_pct: number | null;
   is_active: boolean;
   last_seen: string | null;
-  firmware_version: string | null;
   created_at: string;
   status: 'online' | 'offline' | 'off' | null;
 }

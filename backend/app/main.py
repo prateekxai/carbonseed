@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine
-from app.routers import (auth, devices, data, insights, reports, simulator, signals, factories,
+from app.routers import (auth, devices, data, alerts, reports, simulator, factories,
                          emissions, electricity, admin)
 from app.config import settings
 from app.schema_sync import sync_schema
@@ -62,8 +62,7 @@ app.include_router(auth.router)
 app.include_router(factories.router)
 app.include_router(devices.router)
 app.include_router(data.router)
-app.include_router(insights.router)
-app.include_router(signals.router)
+app.include_router(alerts.router)
 app.include_router(reports.router)
 app.include_router(simulator.router)
 app.include_router(emissions.router)

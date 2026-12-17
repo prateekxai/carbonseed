@@ -67,7 +67,7 @@ export function OverviewTab({ factoryId, onNavigate, canManage }: TabProps) {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         <Stat label="Live CO2 rate" live={ov.nodes_online > 0}
           value={<>{fmtNum(ov.live_rate_kg_h)} <span className="text-base font-normal text-ink-muted">kg/h</span></>}
-          sub={`${ov.nodes_online} of ${ov.nodes_total} nodes reporting`} />
+          sub={`${ov.nodes_online} of ${ov.nodes_total} devices working`} />
         <ComparisonStat title="Today so far" c={ov.today} />
         <ComparisonStat title="This week" c={ov.week} />
         <ComparisonStat title="This month" c={ov.month} />
@@ -75,7 +75,7 @@ export function OverviewTab({ factoryId, onNavigate, canManage }: TabProps) {
 
       <div className="grid lg:grid-cols-3 gap-6">
         <Card className="p-6 lg:col-span-2">
-          <CardHeader title="Daily Scope 1 emissions" subtitle="Last 30 days · tonnes CO2 per day, split by stack node" />
+          <CardHeader title="Daily Scope 1 emissions" subtitle="Last 30 days · tonnes CO2 per day, split by device" />
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={dailyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
@@ -118,7 +118,7 @@ export function OverviewTab({ factoryId, onNavigate, canManage }: TabProps) {
 
       <div className="grid lg:grid-cols-3 gap-6">
         <Card className="p-6 lg:col-span-2">
-          <CardHeader title="Live stack stream" subtitle="CO2 mass rate per node · last 60 minutes · refreshes every 15 s"
+          <CardHeader title="Live CO2" subtitle="CO2 per device (kg/h) · last 60 minutes · refreshes every 15 s"
             right={<span className="text-xs text-ink-faint">updated {timeAgo(ov.generated_at)}</span>} />
           {liveData.length ? (
             <ResponsiveContainer width="100%" height={240}>
@@ -135,13 +135,13 @@ export function OverviewTab({ factoryId, onNavigate, canManage }: TabProps) {
             </ResponsiveContainer>
           ) : (
             <div className="h-[240px] flex items-center justify-center text-sm text-ink-muted text-center px-8">
-              No readings in the last hour. Nodes send data every few minutes once installed; while hardware is pending, the super admin can switch on the simulated data stream.
+              No data in the last hour. Devices send data every few minutes once they are installed and switched on.
             </div>
           )}
         </Card>
 
         <Card className="p-6">
-          <CardHeader title="Nodes" subtitle="Today's Scope 1 per stack" right={<button className="text-xs text-ink-muted hover:text-ink" onClick={() => onNavigate('nodes')}>Manage →</button>} />
+          <CardHeader title="Devices" subtitle="Today's CO2 per device" right={<button className="text-xs text-ink-muted hover:text-ink" onClick={() => onNavigate('devices')}>{canManage ? 'Manage →' : 'View →'}</button>} />
           <div className="space-y-4">
             {ov.nodes.map((n, i) => (
               <div key={n.id} className="flex items-start gap-3">
@@ -156,7 +156,7 @@ export function OverviewTab({ factoryId, onNavigate, canManage }: TabProps) {
                 </div>
               </div>
             ))}
-            {!ov.nodes.length && <p className="text-sm text-ink-muted">No nodes yet. Add the first stack node.</p>}
+            {!ov.nodes.length && <p className="text-sm text-ink-muted">No devices yet. Add the first device.</p>}
           </div>
         </Card>
       </div>

@@ -18,18 +18,16 @@ the super admin must pass `factory_id` to address an industry.
 ## Device ingestion
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/ingest` | ESP32 payload, see [06](06-device-protocol.md) |
-| POST | `/data/bulk` | admin, `{readings:[{device_id:<pk>, …}]}` |
+| POST | `/ingest` | device payload (identified by `ip_address`), see [06](06-device-protocol.md) |
 
-## Nodes
+## Devices
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/devices[?factory_id=]` | nodes with live `status` (`online`/`offline`/`off`) |
-| POST | `/devices/register` | owner/admin; `{device_id, device_name, stack_name, ip_address, mac_address, fuel_type, stack_diameter_m, stack_height_m, sampling_interval_sec, design_flow_nm3h, design_co2_pct, factory_id?}` |
-| PUT | `/devices/{id}` | configure (same fields) |
-| POST | `/devices/{id}/toggle[?enabled=true\|false]` | switch ON/OFF |
-| DELETE | `/devices/{id}` | delete, or archive (switch off) if it has history |
-| GET | `/devices/{id}/status` | 24 h data availability |
+| GET | `/devices` | the industry's devices: `{id, device_name, ip_address, stack_diameter_m, is_active, status: online\|offline\|off, last_seen}` |
+| POST | `/devices` | owner; `{device_name, ip_address, stack_diameter_m}`; switched ON straight away. 409 if the IP is taken, 422 if it is not an IP |
+| PUT | `/devices/{id}` | owner; any of `device_name`, `ip_address`, `stack_diameter_m` |
+| POST | `/devices/{id}/toggle[?enabled=true\|false]` | owner; switch ON/OFF |
+| DELETE | `/devices/{id}` | owner; removed from the panel (history kept for reports if it has any) |
 
 ## Emissions (industry panel)
 | Method | Path | Returns |
@@ -37,8 +35,7 @@ the super admin must pass `factory_id` to address an industry.
 | GET | `/emissions/overview` | live rate, `today`/`week`/`month` (to date), `yesterday`/`last_week`/`last_month` (complete), `annual` projection, nodes, active alerts, pending Scope 2 month, grid factor |
 | GET | `/emissions/series?period=daily\|weekly\|monthly\|yearly&count=` | per period: `scope1_kg`, `scope2_kg`, `total_kg`, `change_pct`, `is_current`, `nodes{name:kg}` |
 | GET | `/emissions/comparisons` | `{day,week,month}: {to_date, complete}` |
-| GET | `/emissions/live?minutes=60[&device_id=]` | raw points per node for the stream chart |
-| GET | `/emissions/readings?device_id=&limit=` | latest raw payloads of one node |
+| GET | `/emissions/live?minutes=60[&device_id=]` | CO2 kg/h points per device for the live chart |
 
 Comparison object: `{kind, mode, current_label, previous_label, current_kg, previous_kg, change_pct, threshold_pct, status: above_threshold|increase|decrease|no_baseline}`.
 
@@ -80,6 +77,7 @@ Comparison object: `{kind, mode, current_label, previous_label, current_kg, prev
 ## Simulator
 See [07](07-simulation-and-demo-data.md#simulator-api).
 
-## Legacy (pre-pivot, untouched)
-`/insights`, `/signals/*`, `/data/latest`, `/data/timeseries`, `/factories/{id}/dashboard` still exist
-but are not used by the new UI.
+## Removed
+The pre-CO2 endpoints `/insights`, `/signals/*`, `/data/latest`, `/data/timeseries`, `/data/bulk`,
+`/factories/{id}/dashboard`, `/devices/register`, `/devices/{id}/status` and `/emissions/readings`
+were removed.

@@ -8,7 +8,7 @@ import { Shell } from '../components/panel/Shell';
 import { Empty, Card, Spinner } from '../components/panel/ui';
 import { INDUSTRY_NAV, INDUSTRY_TAB_TITLES, IndustryTab, IndustryWorkspace } from '../components/panel/IndustryWorkspace';
 
-/** Industry admin panel: analytics, nodes, electricity, alerts and reports of the user's own factory. */
+/** Industry admin panel: analytics, devices, electricity, alerts and reports of the user's own factory. */
 export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
@@ -31,7 +31,7 @@ export default function DashboardPage() {
     }).catch(() => router.push('/login'));
   }, [router]);
 
-  // header status: active alerts + freshest node data
+  // header status: active alerts + freshest device data
   useEffect(() => {
     if (!factory) return;
     const load = () => api<Overview>('/emissions/overview').then((o) => {
@@ -65,7 +65,7 @@ export default function DashboardPage() {
       ) : undefined}
     >
       {factory ? (
-        <IndustryWorkspace tab={tab} user={user} factoryId={null} onNavigate={setTab} />
+        <IndustryWorkspace tab={tab} user={user} onNavigate={setTab} />
       ) : (
         <Card>
           <Empty title="Your account is not linked to an industry yet">

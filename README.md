@@ -15,7 +15,7 @@ reports, device protocol, simulation, API, data model, setup, roadmap.
 ```
 backend/    FastAPI + PostgreSQL – ingestion, CO2 engine, alerts, reports, simulator
 frontend/   Next.js 14 – homepage, industry panel (/dashboard), super-admin console (/admin)
-esp32/      Arduino firmware (legacy payload; CO2 firmware pending – see docs/06)
+esp32/      old Arduino firmware, to be rewritten for CO2 (contract: docs/06)
 docs/       Documentation
 ```
 

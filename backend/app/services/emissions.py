@@ -162,11 +162,7 @@ def ingest_reading(db: Session, device: models.Device, data: dict, source: str =
     co2_kg = rate * elapsed / 3600 if rate is not None else None
 
     reading = models.SensorReading(
-        device_id=device.id, timestamp=ts,
-        temperature=data.get("temperature"), humidity=data.get("humidity"), pressure=pressure_hpa,
-        gas_index=data.get("gas_index"), vibration_x=data.get("vibration_x"),
-        vibration_y=data.get("vibration_y"), vibration_z=data.get("vibration_z"),
-        power_consumption=data.get("power_consumption"),
+        device_id=device.id, timestamp=ts, pressure=pressure_hpa,
         co2_pct=co2_pct, flue_temp_c=flue_temp, velocity_ms=velocity,
         flow_nm3h=round(flow, 2) if flow is not None else None,
         co2_kg_h=round(rate, 3) if rate is not None else None,
@@ -176,8 +172,6 @@ def ingest_reading(db: Session, device: models.Device, data: dict, source: str =
 
     if prev is None or ts > prev:
         device.last_seen = ts
-    if data.get("firmware_version"):
-        device.firmware_version = data["firmware_version"]
 
     if co2_kg is not None:
         own_acc = acc is None
@@ -221,7 +215,7 @@ def _check_spike(db: Session, device: models.Device, ts: datetime, rate: float |
         alert_type="emission_spike", severity=models.AlertSeverity.WARNING,
         title=f"Emission spike on {device.device_name}",
         message=(f"Instantaneous CO2 rate {rate:,.0f} kg/h is {rate / typical * 100 - 100:.0f}% above the "
-                 f"7-day typical {typical:,.0f} kg/h at {device.stack_name or device.device_name}. "
+                 f"7-day typical {typical:,.0f} kg/h. "
                  f"Check combustion / fuel feed."),
         metric_value=round(rate, 1), threshold_value=round(typical * SPIKE_FACTOR, 1), triggered_at=ts,
     )
@@ -627,7 +621,8 @@ def current_rate_kg_h(db: Session, device: models.Device) -> float | None:
 
 def factory_overview(db: Session, factory: models.Factory, as_of: datetime | None = None) -> dict:
     as_of = as_utc(as_of) or now_utc()
-    devices = db.query(models.Device).filter(models.Device.factory_id == factory.id).order_by(models.Device.id).all()
+    devices = db.query(models.Device).filter(
+        models.Device.factory_id == factory.id, models.Device.archived.isnot(True)).order_by(models.Device.id).all()
     today = ist_today(as_of)
     rows = load_window(db, [factory.id], window_start(as_of), as_of)[factory.id]
     rates = latest_rates(db, [d.id for d in devices], as_of)
@@ -638,7 +633,7 @@ def factory_overview(db: Session, factory: models.Factory, as_of: datetime | Non
         if status == "online" and rate:
             live_rate += rate
         nodes.append({
-            "id": d.id, "device_id": d.device_id, "device_name": d.device_name, "stack_name": d.stack_name,
+            "id": d.id, "device_id": d.device_id, "device_name": d.device_name,
             "status": status, "is_active": d.is_active, "last_seen": as_utc(d.last_seen),
             "current_rate_kg_h": round(rate, 1) if rate is not None else None,
             "today_kg": round(scope1_kg(db, factory.id, ist_midnight(today), as_of, device_id=d.id, now=as_of, rows=rows), 1),

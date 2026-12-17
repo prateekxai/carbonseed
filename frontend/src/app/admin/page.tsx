@@ -4,9 +4,9 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
-  Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import { api, Device, Factory, User } from '@/lib/api';
+import { api, Factory, User } from '@/lib/api';
 import {
   fmtCO2, fmtDateTime, fmtNum, fmtPct, fmtT, SCOPE1_COLOR, SCOPE2_COLOR, timeAgo,
 } from '@/lib/format';
@@ -15,9 +15,7 @@ import {
   useToast,
 } from '@/app/components/panel/ui';
 import { Icons, NavItem, Shell } from '@/app/components/panel/Shell';
-import {
-  INDUSTRY_NAV, INDUSTRY_TAB_TITLES, IndustryTab, IndustryWorkspace,
-} from '@/app/components/panel/IndustryWorkspace';
+import { IndustryView } from './IndustryView';
 
 // ---------------------------------------------------------------------------
 // Types (mirror the super-admin FastAPI responses)
@@ -87,27 +85,7 @@ interface SimStatus {
   industries: { id: number; name: string; simulation_enabled: boolean; nodes_on: number }[];
 }
 
-interface SyntheticPayload {
-  device_id: string;
-  timestamp: string;
-  co2_pct: number;
-  flue_temp_c: number;
-  velocity_ms: number;
-  pressure: number;
-  temperature: number;
-  humidity: number;
-  firmware_version: string;
-  _derived: { flow_nm3h: number; co2_kg_h: number };
-}
-
-interface SyntheticResponse {
-  device_id: string;
-  interval_sec: number;
-  count: number;
-  payloads: SyntheticPayload[];
-}
-
-interface Selected { id: number; name: string }
+interface Selected { id: number; name: string; owner?: string | null }
 
 const SECTION_NAV: NavItem[] = [
   { id: 'overview', label: 'Overview', icon: Icons.overview },
@@ -120,7 +98,7 @@ const SECTION_NAV: NavItem[] = [
 const SECTION_TITLES: Record<Section, [string, string]> = {
   overview: ['Platform overview', 'All industries, Scope 1 + Scope 2, live'],
   industries: ['Industries', 'Onboard and open any industry'],
-  simulation: ['Data simulation', 'Synthetic ESP32 streams until hardware is installed'],
+  simulation: ['Data simulation', 'Synthetic device data until hardware is installed'],
   settings: ['Platform settings', 'Grid emission factor and methodology'],
   users: ['Users', 'Accounts and roles across all industries'],
 };
@@ -160,7 +138,6 @@ export default function AdminPage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [section, setSection] = useState<Section>('overview');
   const [selected, setSelected] = useState<Selected | null>(null);
-  const [industryTab, setIndustryTab] = useState<IndustryTab>('overview');
 
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [overviewError, setOverviewError] = useState<string | null>(null);
@@ -207,8 +184,8 @@ export default function AdminPage() {
   }, [user, selected, section, loadOverview]);
 
   const openIndustry = useCallback((row: Selected) => {
-    setSelected({ id: row.id, name: row.name });
-    setIndustryTab('overview');
+    setSelected({ id: row.id, name: row.name, owner: row.owner });
+    setSection('industries');
     window.scrollTo({ top: 0 });
   }, []);
 
@@ -217,37 +194,8 @@ export default function AdminPage() {
   }
   if (!user) return <div className="min-h-screen flex items-center justify-center"><Spinner label="Loading console…" /></div>;
 
-  // ---- Drill-down into one industry ----
-  if (selected) {
-    const nav: NavItem[] = [{ id: '__back', label: 'All industries', icon: Icons.back }, ...INDUSTRY_NAV];
-    return (
-      <Shell
-        user={user}
-        nav={nav}
-        active={industryTab}
-        onNavigate={(id) => {
-          if (id === '__back') {
-            setSelected(null);
-            loadOverview();
-          } else setIndustryTab(id as IndustryTab);
-        }}
-        title={`${selected.name} · ${INDUSTRY_TAB_TITLES[industryTab]}`}
-        subtitle="Super admin view — full access to this industry"
-        contextLabel={
-          <div>
-            <div className="text-[11px] text-white/40 uppercase tracking-wider font-mono">Viewing industry</div>
-            <div className="font-medium mt-0.5 truncate">{selected.name}</div>
-          </div>
-        }
-        actions={<Button size="sm" onClick={() => { setSelected(null); loadOverview(); }}>{Icons.back}<span className="hidden sm:inline">All industries</span></Button>}
-      >
-        <IndustryWorkspace tab={industryTab} user={user} factoryId={selected.id} onNavigate={setIndustryTab} />
-      </Shell>
-    );
-  }
-
   // ---- Platform sections ----
-  const [title, subtitle] = SECTION_TITLES[section];
+  const [title, subtitle] = selected ? [selected.name, 'Industry details'] : SECTION_TITLES[section];
   const nav = SECTION_NAV.map((n) =>
     n.id === 'overview' && overview?.totals.active_alerts ? { ...n, badge: overview.totals.active_alerts } : n);
 
@@ -256,21 +204,24 @@ export default function AdminPage() {
       user={user}
       nav={nav}
       active={section}
-      onNavigate={(id) => setSection(id as Section)}
+      onNavigate={(id) => { setSelected(null); setSection(id as Section); }}
       title={title}
-      subtitle={section === 'overview' && overview ? `${subtitle} · ${overview.fy_label} · updated ${fmtDateTime(overview.generated_at)}` : subtitle}
-      actions={section === 'overview' ? (
+      subtitle={!selected && section === 'overview' && overview ? `${subtitle} · ${overview.fy_label} · updated ${fmtDateTime(overview.generated_at)}` : subtitle}
+      actions={selected ? (
+        <Button size="sm" onClick={() => { setSelected(null); loadOverview(); }}>{Icons.back}<span className="hidden sm:inline">All industries</span></Button>
+      ) : section === 'overview' ? (
         <Button size="sm" onClick={loadOverview} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</Button>
       ) : undefined}
     >
-      <motion.div key={section} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-        {section === 'overview' && (
+      <motion.div key={selected ? `industry-${selected.id}` : section} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+        {selected && <IndustryView factoryId={selected.id} owner={selected.owner ?? null} onChanged={loadOverview} />}
+        {!selected && section === 'overview' && (
           <OverviewSection data={overview} error={overviewError} onOpen={openIndustry} onGoSimulation={() => setSection('simulation')} />
         )}
-        {section === 'industries' && <IndustriesSection rows={overview?.industries ?? []} onOpen={openIndustry} onChanged={loadOverview} />}
-        {section === 'simulation' && <SimulationSection tick={tick} onChanged={loadOverview} />}
-        {section === 'settings' && <SettingsSection />}
-        {section === 'users' && <UsersSection currentUserId={user.id} />}
+        {!selected && section === 'industries' && <IndustriesSection rows={overview?.industries ?? []} onOpen={openIndustry} onChanged={loadOverview} />}
+        {!selected && section === 'simulation' && <SimulationSection tick={tick} onChanged={loadOverview} />}
+        {!selected && section === 'settings' && <SettingsSection />}
+        {!selected && section === 'users' && <UsersSection currentUserId={user.id} />}
       </motion.div>
     </Shell>
   );
@@ -320,8 +271,8 @@ function OverviewSection({
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <Stat label="Industries" value={fmtNum(t.industries)} icon={Icons.industries} sub="onboarded" />
-        <Stat label="Nodes online" value={<>{fmtNum(t.nodes_online)}<span className="text-ink-faint text-lg"> / {fmtNum(t.nodes)}</span></>}
-          accent={t.nodes && t.nodes_online < t.nodes ? 'amber' : 'green'} icon={Icons.nodes} sub="stack nodes reporting" />
+        <Stat label="Devices working" value={<>{fmtNum(t.nodes_online)}<span className="text-ink-faint text-lg"> / {fmtNum(t.nodes)}</span></>}
+          accent={t.nodes && t.nodes_online < t.nodes ? 'amber' : 'green'} icon={Icons.nodes} sub="across all industries" />
         <Stat label="CO2 today" value={fmtT(t.today_t, 2)} live={data.config.simulation_enabled} sub={`MTD ${fmtT(t.mtd_t)}`} />
         <Stat label={`FYTD total · ${data.fy_label}`} value={fmtT(t.fytd_total_t)} accent="green" icon={Icons.analytics}
           sub={<><span style={{ color: SCOPE1_COLOR }}>S1 {fmtT(t.fytd_scope1_t)}</span> · <span style={{ color: SCOPE2_COLOR }}>S2 {fmtT(t.fytd_scope2_t)}</span></>} />
@@ -331,7 +282,7 @@ function OverviewSection({
 
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
         <Card className="p-5 xl:col-span-3">
-          <CardHeader title="FYTD emissions by industry" subtitle={`${data.fy_label} · tonnes CO2 · Scope 1 (stack) + Scope 2 (electricity)`} />
+          <CardHeader title="FYTD emissions by industry" subtitle={`${data.fy_label} · tonnes CO2 · Scope 1 (chimney) + Scope 2 (electricity)`} />
           {chartData.length === 0 ? <Empty title="No industries yet" /> : (
             <div style={{ height: Math.max(220, chartData.length * 44 + 60) }}>
               <ResponsiveContainer width="100%" height="100%">
@@ -393,7 +344,7 @@ function OverviewSection({
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wider text-ink-muted border-y border-border bg-surface-muted/60">
                   <th className="px-5 py-2.5 font-medium">Industry</th>
-                  <th className="px-3 py-2.5 font-medium">Nodes</th>
+                  <th className="px-3 py-2.5 font-medium">Devices</th>
                   <th className="px-3 py-2.5 font-medium">Today</th>
                   <th className="px-3 py-2.5 font-medium">Week to date</th>
                   <th className="px-3 py-2.5 font-medium">MTD</th>
@@ -500,7 +451,7 @@ function IndustriesSection({ rows, onOpen, onChanged }: { rows: IndustryRow[]; o
                   <th className="px-3 py-2.5 font-medium">Owner</th>
                   <th className="px-3 py-2.5 font-medium">PCB / CTO</th>
                   <th className="px-3 py-2.5 font-medium">Annual limit</th>
-                  <th className="px-3 py-2.5 font-medium">Nodes</th>
+                  <th className="px-3 py-2.5 font-medium">Devices</th>
                   <th className="px-3 py-2.5 font-medium">Users</th>
                   <th className="px-3 py-2.5 font-medium">Alerts</th>
                   <th className="px-3 py-2.5 font-medium">Simulation</th>
@@ -530,7 +481,7 @@ function IndustriesSection({ rows, onOpen, onChanged }: { rows: IndustryRow[]; o
                       <td className="px-3 py-3 text-ink">{fmtNum(f.user_count ?? 0)}</td>
                       <td className="px-3 py-3"><Badge tone={(f.active_alerts ?? 0) > 0 ? 'red' : 'slate'}>{f.active_alerts ?? 0}</Badge></td>
                       <td className="px-3 py-3"><Badge tone={sim ? 'green' : 'slate'}>{sim ? 'On' : 'Off'}</Badge></td>
-                      <td className="px-5 py-3 text-right"><Button size="sm" onClick={() => onOpen(f)}>Open</Button></td>
+                      <td className="px-5 py-3 text-right"><Button size="sm" onClick={() => onOpen({ id: f.id, name: f.name, owner: r?.owner })}>Open</Button></td>
                     </tr>
                   );
                 })}
@@ -637,13 +588,13 @@ function AddIndustryModal({ open, onClose, onCreated }: { open: boolean; onClose
             <Field label="Email *"><input required type="email" className={inputCls} value={form.owner_email} onChange={(e) => set('owner_email', e.target.value)} /></Field>
             <Field label="Password *" hint="Min 6 characters"><input required type="password" minLength={6} className={inputCls} value={form.owner_password} onChange={(e) => set('owner_password', e.target.value)} /></Field>
           </div>
-          <p className="text-[11px] text-ink-faint mt-2">The owner logs in at /login and adds stack nodes from their dashboard.</p>
+          <p className="text-[11px] text-ink-faint mt-2">The owner logs in at /login and adds their devices from the industry panel.</p>
         </div>
 
         <div className="flex items-center justify-between gap-4 rounded-xl border border-border px-4 py-3">
           <div>
             <div className="text-sm font-medium text-ink">Synthetic data stream</div>
-            <div className="text-[11px] text-ink-faint">Generate simulated readings for this industry&apos;s switched-on nodes</div>
+            <div className="text-[11px] text-ink-faint">Generate simulated readings for this industry&apos;s switched-on devices</div>
           </div>
           <Toggle checked={form.simulation_enabled} onChange={(v) => set('simulation_enabled', v)} label="Simulation" />
         </div>
@@ -735,10 +686,9 @@ function SimulationSection({ tick, onChanged }: { tick: number; onChanged: () =>
   return (
     <div className="space-y-6">
       <Notice tone="slate">
-        ESP32 nodes are not installed yet. When simulation is ON, every N seconds each switched-ON node of a selected industry
-        receives a synthetic reading in exactly the ESP32 payload format; it goes through the same ingestion pipeline, roll-ups,
-        comparisons and alerts as real data. Gaps (e.g. server asleep) are back-filled at the node&apos;s sampling interval, like an
-        ESP32 replaying its offline buffer.
+        Until devices are installed, the simulation sends a synthetic reading for every switched-ON device of the selected
+        industries, in the same format a real device uses. It goes through the same CO2 calculation, comparisons, alerts and
+        reports as real data. Gaps (e.g. the server was asleep) are filled in automatically.
       </Notice>
       {error && <Notice tone="red">{error}</Notice>}
 
@@ -754,7 +704,7 @@ function SimulationSection({ tick, onChanged }: { tick: number; onChanged: () =>
               onChange={(v) => run('master', () => putConfig({ simulation_enabled: v }), v ? 'Simulation switched ON' : 'Simulation switched OFF')} />
           </div>
           <div className="mt-5">
-            <Field label="Tick interval (seconds)" hint="5–300 s. Each tick sends one reading per switched-on node.">
+            <Field label="Tick interval (seconds)" hint="5–300 s. Each tick sends one reading per switched-on device.">
               <div className="flex gap-2">
                 <input type="number" min={5} max={300} className={inputCls} value={interval} onChange={(e) => setIntervalSec(e.target.value)} />
                 <Button onClick={saveInterval} disabled={busy === 'interval' || Number(interval) === status.interval_sec}>Save</Button>
@@ -806,8 +756,8 @@ function SimulationSection({ tick, onChanged }: { tick: number; onChanged: () =>
                 <div className="min-w-0">
                   <div className="text-sm font-medium text-ink truncate">{i.name}</div>
                   <div className="text-[11px] text-ink-faint">
-                    {i.nodes_on} switched-on {i.nodes_on === 1 ? 'node' : 'nodes'}
-                    {i.simulation_enabled && i.nodes_on === 0 && <span className="text-amber-600"> · add / switch on a node to receive data</span>}
+                    {i.nodes_on} switched-on {i.nodes_on === 1 ? 'device' : 'devices'}
+                    {i.simulation_enabled && i.nodes_on === 0 && <span className="text-amber-600"> · the industry has no switched-on device</span>}
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -823,109 +773,7 @@ function SimulationSection({ tick, onChanged }: { tick: number; onChanged: () =>
         )}
       </Card>
 
-      <SyntheticPreview />
     </div>
-  );
-}
-
-function SyntheticPreview() {
-  const [devices, setDevices] = useState<Device[] | null>(null);
-  const [factories, setFactories] = useState<Map<number, string>>(new Map());
-  const [deviceId, setDeviceId] = useState('');
-  const [minutes, setMinutes] = useState(60);
-  const [data, setData] = useState<SyntheticResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    Promise.all([api<Device[]>('/devices'), api<Factory[]>('/factories')])
-      .then(([d, f]) => {
-        setDevices(d);
-        setFactories(new Map(f.map((x) => [x.id, x.name])));
-        if (d.length) setDeviceId(d[0].device_id);
-      })
-      .catch((e) => setError(errMsg(e)));
-  }, []);
-
-  useEffect(() => {
-    if (!deviceId) return;
-    let cancelled = false;
-    setLoading(true);
-    api<SyntheticResponse>(`/simulator/synthetic?device_id=${encodeURIComponent(deviceId)}&minutes=${minutes}`)
-      .then((r) => { if (!cancelled) { setData(r); setError(null); } })
-      .catch((e) => { if (!cancelled) setError(errMsg(e)); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [deviceId, minutes]);
-
-  const series = useMemo(() => (data?.payloads ?? []).map((p) => ({
-    t: new Date(p.timestamp).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }),
-    rate: p._derived.co2_kg_h,
-    co2: p.co2_pct,
-  })), [data]);
-
-  const last = data?.payloads[data.payloads.length - 1];
-  const lastPayload = useMemo(() => {
-    if (!last) return null;
-    const { _derived: _omit, ...rest } = last;
-    void _omit;
-    return rest;
-  }, [last]);
-
-  return (
-    <Card className="p-5">
-      <CardHeader title="Synthetic payload preview" subtitle="Generated on the fly, not stored — what a node would send over the selected window"
-        right={
-          <div className="flex flex-wrap gap-2">
-            <select className={`${inputCls} !w-auto`} value={deviceId} onChange={(e) => setDeviceId(e.target.value)} disabled={!devices?.length}>
-              {(devices ?? []).map((d) => (
-                <option key={d.id} value={d.device_id}>{d.device_name} · {factories.get(d.factory_id) ?? `#${d.factory_id}`}</option>
-              ))}
-            </select>
-            <select className={`${inputCls} !w-auto`} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
-              <option value={15}>15 min</option><option value={60}>1 hour</option><option value={360}>6 hours</option>
-            </select>
-          </div>
-        } />
-      {error && <div className="mb-4"><Notice tone="red">{error}</Notice></div>}
-      {devices && devices.length === 0 ? (
-        <Empty title="No stack nodes registered">Industry owners add nodes from their dashboard (or open an industry → Nodes).</Empty>
-      ) : !data ? (loading || !devices ? <Spinner /> : null) : (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <div>
-            <div className="flex items-baseline justify-between mb-2">
-              <span className="text-xs font-medium text-ink-muted">CO2 mass rate (kg/h) · derived by the backend</span>
-              <span className="text-[11px] text-ink-faint">{data.count} samples · every {data.interval_sec}s{loading ? ' · updating…' : ''}</span>
-            </div>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={series} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e5e5" />
-                  <XAxis dataKey="t" tick={{ fontSize: 11, fill: '#737373' }} minTickGap={32} />
-                  <YAxis tick={{ fontSize: 11, fill: '#737373' }} width={48} domain={['auto', 'auto']} />
-                  <Tooltip
-                    formatter={(v, name) => (name === 'rate' ? [`${fmtNum(Number(v), 1)} kg/h`, 'CO2 rate'] : [`${v}%`, 'CO2'])}
-                    contentStyle={{ borderRadius: 12, border: '1px solid #e5e5e5', fontSize: 12 }}
-                  />
-                  <Line type="monotone" dataKey="rate" stroke={SCOPE1_COLOR} strokeWidth={2} dot={false} isAnimationActive={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-            {last && (
-              <p className="text-[11px] text-ink-faint mt-2">
-                Last sample: flow {fmtNum(last._derived.flow_nm3h)} Nm³/h × {last.co2_pct}% CO2 × 1.977 kg/Nm³ = {fmtNum(last._derived.co2_kg_h, 1)} kg/h
-              </p>
-            )}
-          </div>
-          <div>
-            <div className="text-xs font-medium text-ink-muted mb-2">This is exactly what POST /ingest receives from an ESP32</div>
-            <pre className="text-[12px] leading-relaxed font-mono bg-ink text-emerald-200 rounded-xl p-4 overflow-x-auto">
-              {lastPayload ? JSON.stringify(lastPayload, null, 2) : '—'}
-            </pre>
-          </div>
-        </div>
-      )}
-    </Card>
   );
 }
 
@@ -994,13 +842,13 @@ function SettingsSection() {
           <div>
             <div className="flex items-center gap-2 mb-1.5">
               <span className="w-2.5 h-2.5 rounded-sm" style={{ background: SCOPE1_COLOR }} />
-              <span className="font-medium text-ink">Scope 1 — direct (stack nodes)</span>
+              <span className="font-medium text-ink">Scope 1 — direct (chimney devices)</span>
             </div>
             <code className="block text-xs bg-surface-muted rounded-lg px-3 py-2 font-mono text-ink">
               CO2 kg/h = CO2 % / 100 × flow Nm³/h × 1.977
             </code>
             <p className="text-xs text-ink-muted mt-1.5">
-              Flow is normalised to 0 °C / 1 atm from stack velocity, diameter, flue temperature and pressure.
+              Flow is normalised to 0 °C / 1 atm from flue-gas velocity, chimney diameter, flue temperature and pressure.
               1.977 kg/Nm³ is the density of CO2 at normal conditions. Hourly rates are integrated over each sampling interval
               and rolled up to day, week, month and financial year.
             </p>

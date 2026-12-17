@@ -24,21 +24,6 @@ class AlertStatus(str, Enum):
     RESOLVED = "resolved"
 
 
-class SignalType(str, Enum):
-    ANOMALY = "anomaly"
-    THRESHOLD_BREACH = "threshold_breach"
-    PREDICTIVE = "predictive"
-    MAINTENANCE = "maintenance"
-    EFFICIENCY = "efficiency"
-
-
-class SignalStatus(str, Enum):
-    NEW = "new"
-    PROCESSING = "processing"
-    COMPLETED = "completed"
-    FAILED = "failed"
-
-
 # User Schemas
 class UserBase(BaseModel):
     email: EmailStr
@@ -146,121 +131,47 @@ class FactoryWithStats(Factory):
         from_attributes = True
 
 
-# Device Schemas
-class DeviceBase(BaseModel):
-    device_id: str
-    device_name: str
-    device_type: Optional[str] = "ESP32"
-    factory_id: int
-    machine_name: Optional[str] = None
-    location: Optional[str] = None
-    ip_address: Optional[str] = None
-    mac_address: Optional[str] = None
-    stack_name: Optional[str] = None
-    fuel_type: Optional[str] = None
-    stack_height_m: Optional[float] = None
-    stack_diameter_m: Optional[float] = None
-    sampling_interval_sec: Optional[int] = 300
-    design_flow_nm3h: Optional[float] = None
-    design_co2_pct: Optional[float] = None
-
-
-class DeviceRegister(DeviceBase):
-    factory_id: Optional[int] = None  # factory owners always register into their own factory
-    is_active: Optional[bool] = True
+# Device (CO2 node) Schemas
+class DeviceCreate(BaseModel):
+    """What the industry enters to add a node."""
+    device_name: str = Field(..., min_length=1, max_length=255)
+    ip_address: str = Field(..., min_length=3, max_length=64)
+    stack_diameter_m: float = Field(..., gt=0, le=20, description="Chimney diameter (m)")
+    factory_id: Optional[int] = None  # super admin only; industry users always add to their own factory
 
 
 class DeviceUpdate(BaseModel):
-    device_name: Optional[str] = None
-    machine_name: Optional[str] = None
-    location: Optional[str] = None
-    firmware_version: Optional[str] = None
-    ip_address: Optional[str] = None
-    mac_address: Optional[str] = None
-    stack_name: Optional[str] = None
-    fuel_type: Optional[str] = None
-    stack_height_m: Optional[float] = None
-    stack_diameter_m: Optional[float] = None
-    sampling_interval_sec: Optional[int] = None
-    design_flow_nm3h: Optional[float] = None
-    design_co2_pct: Optional[float] = None
+    device_name: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    ip_address: Optional[str] = Field(default=None, min_length=3, max_length=64)
+    stack_diameter_m: Optional[float] = Field(default=None, gt=0, le=20)
 
 
-class DeviceStatus(BaseModel):
+class Device(BaseModel):
     id: int
     device_id: str
     device_name: str
+    factory_id: int
+    ip_address: Optional[str] = None
+    stack_diameter_m: Optional[float] = None
     is_active: bool
-    last_seen: Optional[datetime]
-    uptime_percentage: Optional[float] = None
-    
-    class Config:
-        from_attributes = True
-
-
-class Device(DeviceBase):
-    id: int
-    is_active: bool
-    last_seen: Optional[datetime]
-    firmware_version: Optional[str]
+    last_seen: Optional[datetime] = None
     created_at: datetime
     status: Optional[str] = None  # online | offline | off
-    
+
     class Config:
         from_attributes = True
 
 
-# Sensor Reading Schemas
+# Reading sent by a CO2 node to POST /ingest
 class SensorReadingCreate(BaseModel):
-    device_id: str  # External device_id from ESP32
+    ip_address: Optional[str] = None  # the node's IP as entered in the panel
+    device_id: Optional[str] = None   # alternative: the node code assigned by the platform
     timestamp: Optional[datetime] = None
-    temperature: Optional[float] = None
-    gas_index: Optional[float] = None
-    vibration_x: Optional[float] = None
-    vibration_y: Optional[float] = None
-    vibration_z: Optional[float] = None
-    humidity: Optional[float] = None
-    pressure: Optional[float] = None  # ambient, hPa
-    power_consumption: Optional[float] = None
-    # Stack CO2 measurement
     co2_pct: Optional[float] = Field(default=None, ge=0, le=100)
     flue_temp_c: Optional[float] = None
     velocity_ms: Optional[float] = Field(default=None, ge=0)
+    pressure: Optional[float] = Field(default=None, gt=0, description="Ambient pressure, hPa")
     flow_nm3h: Optional[float] = Field(default=None, ge=0)
-    firmware_version: Optional[str] = None
-
-
-class SensorReading(BaseModel):
-    id: int
-    device_id: int
-    timestamp: datetime
-    temperature: Optional[float]
-    gas_index: Optional[float]
-    vibration_x: Optional[float]
-    vibration_y: Optional[float]
-    vibration_z: Optional[float]
-    humidity: Optional[float]
-    pressure: Optional[float]
-    power_consumption: Optional[float]
-    co2_pct: Optional[float] = None
-    flue_temp_c: Optional[float] = None
-    velocity_ms: Optional[float] = None
-    flow_nm3h: Optional[float] = None
-    co2_kg_h: Optional[float] = None
-    co2_kg: Optional[float] = None
-    source: Optional[str] = None
-    created_at: datetime
-    
-    class Config:
-        from_attributes = True
-
-
-class LatestData(BaseModel):
-    temperature: Optional[float]
-    gas_index: Optional[float]
-    vibration_health: Optional[str]  # "good", "moderate", "critical"
-    device_uptime: Optional[float]  # percentage
-    last_update: Optional[datetime]
 
 
 # Alert Schemas
@@ -293,64 +204,6 @@ class Alert(AlertBase):
         from_attributes = True
 
 
-# Signal Schemas
-class SignalBase(BaseModel):
-    signal_type: SignalType
-    title: str
-    description: Optional[str] = None
-    severity: AlertSeverity = AlertSeverity.INFO
-    recommendation: Optional[str] = None
-
-
-class SignalCreate(SignalBase):
-    device_id: int
-    factory_id: int
-    input_data: Optional[Dict[str, Any]] = None
-    detected_at: datetime
-
-
-class Signal(SignalBase):
-    id: int
-    device_id: int
-    factory_id: int
-    status: SignalStatus
-    input_data: Optional[Dict[str, Any]]
-    analysis_result: Optional[Dict[str, Any]]
-    confidence_score: Optional[float]
-    detected_at: datetime
-    processed_at: Optional[datetime]
-    created_at: datetime
-    
-    class Config:
-        from_attributes = True
-
-
-class SignalWithDevice(Signal):
-    """Signal with device info for listing"""
-    device: Optional[Device] = None
-    
-    class Config:
-        from_attributes = True
-
-
-# Insights Schema
-class InsightMetrics(BaseModel):
-    avg_temperature: Optional[float]
-    max_temperature: Optional[float]
-    avg_gas_index: Optional[float]
-    vibration_health_score: Optional[float]
-    device_uptime_percentage: Optional[float]
-    anomalies_detected: int
-    energy_consumption: Optional[float]
-
-
-class Insight(BaseModel):
-    period: str  # "24h", "7d", "30d"
-    factory_id: int
-    metrics: InsightMetrics
-    generated_at: datetime
-
-
 # Report Schemas
 class ReportBase(BaseModel):
     report_type: str  # weekly, monthly, compliance
@@ -372,20 +225,6 @@ class Report(ReportBase):
     
     class Config:
         from_attributes = True
-
-
-# Dashboard Stats Schema
-class DashboardStats(BaseModel):
-    total_devices: int
-    active_devices: int
-    total_alerts: int
-    active_alerts: int
-    total_signals: int
-    new_signals: int
-    avg_temperature: Optional[float]
-    avg_gas_index: Optional[float]
-    vibration_health_score: Optional[float]
-    energy_consumption_24h: Optional[float]
 
 
 # Electricity (Scope 2)

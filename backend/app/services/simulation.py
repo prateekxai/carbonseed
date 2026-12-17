@@ -56,7 +56,8 @@ def simulate_tick(db: Session, force: bool = False) -> dict:
     factories = db.query(models.Factory).filter(models.Factory.simulation_enabled.is_(True)).order_by(models.Factory.id).all()
     by_id = {f.id: f for f in factories}
     devices = db.query(models.Device).filter(
-        models.Device.factory_id.in_(list(by_id) or [-1]), models.Device.is_active.is_(True)).all()
+        models.Device.factory_id.in_(list(by_id) or [-1]), models.Device.is_active.is_(True),
+        models.Device.archived.isnot(True)).all()
     readings = backfilled = 0
     acc = emissions.HourlyAccumulator()
     for device in devices:

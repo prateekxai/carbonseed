@@ -1,10 +1,10 @@
 # 11. Roadmap
 
 ## Deliberately not done in this iteration
-* **ESP32 firmware** – `esp32/` is untouched. It must be rewritten for the CO2 sensor set and the
-  payload in [06](06-device-protocol.md).
-* **Device authentication** – `/ingest` trusts the hardware ID. Add a per-node API key (generated when
-  the node is added, sent as a header) before any public deployment.
+* **ESP32 firmware** – `esp32/` is the old firmware and will be rewritten for the CO2 sensor set and
+  the payload in [06](06-device-protocol.md).
+* **Device authentication** – `/ingest` trusts the device IP. Add a per-device API key (generated when
+  the device is added, sent as a header) before any public deployment.
 * **Alembic migrations** – schema changes are applied by the additive `schema_sync.py`. Move to
   proper Alembic revisions once the model stabilises.
 

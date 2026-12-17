@@ -31,7 +31,7 @@ flowchart LR
 
 | Layer | Tech | Location |
 |---|---|---|
-| Edge | ESP32 + NDIR CO2 sensor + flue temperature + pitot/DP velocity sensor | `esp32/` (firmware not yet updated, see [06](06-device-protocol.md)) |
+| Edge | ESP32 + NDIR CO2 sensor + flue temperature + pitot/DP velocity sensor | `esp32/` (old firmware, to be rewritten; contract in [06](06-device-protocol.md)) |
 | API | FastAPI, SQLAlchemy 2, PostgreSQL (Neon / any Postgres; SQLite also works for the engine) | `backend/app` |
 | Frontend | Next.js 14 (app router), Tailwind, framer-motion, Recharts | `frontend/src` |
 
@@ -50,12 +50,11 @@ backend/app/
     data.py            POST /ingest (ESP32), bulk upload, legacy data endpoints
     emissions.py       overview, series, comparisons, live stream, raw readings
     electricity.py     Scope 2 monthly entries
-    insights.py        alerts list / acknowledge / resolve (+ legacy insights)
+    alerts.py          alerts list / acknowledge / resolve
     reports.py         daily / weekly / monthly / annual reports, history
     admin.py           super-admin overview, platform config, onboarding, simulation switches
     simulator.py       synthetic data API, manual tick, status
     factories.py       factory CRUD (thresholds, limit, details)
-    signals.py         legacy (pre-pivot), untouched
   services/
     emissions.py       physics, ingestion pipeline, roll-up upsert, aggregation, comparisons, alert rules
     synthetic.py       synthetic stack-emission generator (ESP32 payload format)
@@ -90,10 +89,11 @@ frontend/src/
   app/page.tsx + components/*     marketing homepage (content updated, animations unchanged)
   app/login, app/signup           auth (login redirects admin → /admin, others → /dashboard)
   app/dashboard/page.tsx          industry panel
-  app/admin/page.tsx              super-admin console
+  app/admin/page.tsx              super-admin console (platform sections)
+  app/admin/IndustryView.tsx      super-admin view of one industry (summary, reports, limits; no device list)
   app/components/panel/
     Shell.tsx                     sidebar + header layout, icons
     ui.tsx                        cards, stats, pills, toggle, modal, limit bar …
-    IndustryWorkspace.tsx         the industry tabs (used by /dashboard and the admin drill-down)
-    tabs/*.tsx                    Overview, Analytics, Nodes, Electricity, Alerts, Reports, Settings
+    IndustryWorkspace.tsx         the industry panel tabs (/dashboard)
+    tabs/*.tsx                    Overview, Analytics, Devices, Electricity, Alerts, Reports, Settings
 ```

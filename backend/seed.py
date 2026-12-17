@@ -72,15 +72,16 @@ TARGET_UTILISATION = {"steel": 0.94, "chem": 0.78, "cement": 1.04, "textile": 0.
 MONTHLY_KWH = {"steel": 2_400_000, "chem": 950_000, "cement": 7_200_000, "textile": 550_000}
 
 DEVICES = [
-    # key, device_id, name, stack, fuel, flow Nm3/h, CO2 %, height m, ip, off_days_ago
-    ("steel", "ESP32-SF-001", "Node 1 · Reheating Furnace", "Reheating furnace stack", "furnace oil", 18000, 8.5, 32, "192.168.10.21", None),
-    ("steel", "ESP32-SF-002", "Node 2 · Process Boiler", "Boiler stack (6 TPH)", "coal", 6500, 11.5, 30, "192.168.10.22", None),
-    ("chem", "ESP32-CP-001", "Node 1 · Thermic Fluid Heater", "TFH stack", "coal", 9000, 12.0, 30, "10.0.4.31", None),
-    ("chem", "ESP32-CP-002", "Node 2 · Process Boiler", "Gas-fired boiler stack", "natural gas", 7000, 8.0, 30, "10.0.4.32", 4),
-    ("cement", "ESP32-AC-001", "Node 1 · Kiln Main Stack", "Kiln / raw mill main stack", "pet coke", 60000, 22.0, 85, "172.16.1.11", None),
-    ("cement", "ESP32-AC-002", "Node 2 · Captive Power Plant", "CPP boiler stack (15 MW)", "coal", 28000, 13.0, 70, "172.16.1.12", None),
-    ("textile", "ESP32-NT-001", "Node 1 · Coal Boiler", "Boiler stack (8 TPH)", "coal", 9000, 12.0, 30, "192.168.1.51", None),
-    ("textile", "ESP32-NT-002", "Node 2 · Thermic Fluid Heater", "TFH stack", "biomass", 4000, 10.0, 30, "192.168.1.52", None),
+    # key, device_id, name, fuel, design flow Nm3/h, design CO2 %, ip, off_days_ago
+    # (fuel / design flow / CO2 % are only the simulator profile; the panel shows name, IP and status)
+    ("steel", "ESP32-SF-001", "Device 1", "furnace oil", 18000, 8.5, "192.168.10.21", None),
+    ("steel", "ESP32-SF-002", "Device 2", "coal", 6500, 11.5, "192.168.10.22", None),
+    ("chem", "ESP32-CP-001", "Device 1", "coal", 9000, 12.0, "10.0.4.31", None),
+    ("chem", "ESP32-CP-002", "Device 2", "natural gas", 7000, 8.0, "10.0.4.32", 4),
+    ("cement", "ESP32-AC-001", "Device 1", "pet coke", 60000, 22.0, "172.16.1.11", None),
+    ("cement", "ESP32-AC-002", "Device 2", "coal", 28000, 13.0, "172.16.1.12", None),
+    ("textile", "ESP32-NT-001", "Device 1", "coal", 9000, 12.0, "192.168.1.51", None),
+    ("textile", "ESP32-NT-002", "Device 2", "biomass", 4000, 10.0, "192.168.1.52", None),
 ]
 
 
@@ -115,20 +116,16 @@ def upsert_entities(db):
     db.commit()
 
     devices = {}
-    for key, dev_id, name, stack, fuel, flow, co2, height, ip, off in DEVICES:
+    for key, dev_id, name, fuel, flow, co2, ip, off in DEVICES:
         d = db.query(models.Device).filter(models.Device.device_id == dev_id).first()
-        if not d:
-            d = models.Device(device_id=dev_id, factory_id=factories[key].id)
+        if not d:  # name and IP are only set on creation; the industry may edit them later
+            d = models.Device(device_id=dev_id, factory_id=factories[key].id, device_name=name, ip_address=ip)
             db.add(d)
         d.factory_id = factories[key].id
-        d.device_name, d.stack_name, d.fuel_type = name, stack, fuel
-        d.device_type, d.machine_name, d.location = "ESP32", stack, stack
-        d.design_flow_nm3h, d.design_co2_pct, d.stack_height_m = flow, co2, height
-        d.stack_diameter_m = stack_diameter(flow, fuel)
+        d.archived = False
+        d.fuel_type, d.design_flow_nm3h, d.design_co2_pct = fuel, flow, co2
+        d.stack_diameter_m = d.stack_diameter_m or stack_diameter(flow, fuel)
         d.sampling_interval_sec = 300
-        d.ip_address = d.ip_address or ip
-        d.mac_address = d.mac_address or "24:6F:28:%02X:%02X:%02X" % tuple(random.Random(dev_id).randrange(256) for _ in range(3))
-        d.firmware_version = "v2.0.0"
         devices[dev_id] = (d, key, off)
     db.commit()
     return factories, devices
@@ -216,7 +213,7 @@ def seed_factory(db, key, factory, devs, now):
             alert_type="emission_spike", severity=models.AlertSeverity.WARNING,
             title=f"Emission spike on {d.device_name}",
             message=(f"Instantaneous CO2 rate {rate:,.0f} kg/h is {mult * 100 - 100:.0f}% above the 7-day typical "
-                     f"{typical:,.0f} kg/h at {d.stack_name}. Check combustion / fuel feed."),
+                     f"{typical:,.0f} kg/h. Check combustion / fuel feed."),
             metric_value=round(rate, 1), threshold_value=round(typical * emissions.SPIKE_FACTOR, 1), triggered_at=ts)
 
     # older alerts have been handled by the plant team

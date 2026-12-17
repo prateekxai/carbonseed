@@ -1,8 +1,8 @@
 """
 Synthetic stack-emission generator.
 
-Produces exactly the payload an ESP32 stack node sends to POST /ingest
-(CO2 % v/v, flue temperature, flue velocity, ambient pressure/temperature/humidity),
+Produces exactly the payload a CO2 node sends to POST /ingest
+(node IP, CO2 % v/v, flue temperature, flue velocity, ambient pressure),
 so the rest of the pipeline cannot tell simulated data from real data.
 
 Model per reading:
@@ -43,6 +43,18 @@ WEEK_SCENARIO = {
 # Single-day excursions: {industry: {days_ago: multiplier}}
 DAY_SCENARIO = {"cement": {1: 1.20}}
 UPSET_PER_DAY = 0.15  # probability of a process upset per node per day
+# Typical stack CO2 % for nodes added from the panel (no simulator profile of their own)
+DESIGN_CO2_BY_INDUSTRY = {
+    "cement": 22.0, "steel": 16.0, "chemicals": 11.0, "power": 13.0, "textiles": 12.0,
+    "paper": 12.0, "glass": 10.0, "food": 9.0,
+}
+DESIGN_VELOCITY_MS = 12.0  # typical flue-gas velocity at design load
+
+
+def default_design_flow(device: models.Device) -> float:
+    """Nominal Nm3/h for a node from its chimney diameter at a typical 12 m/s and ~170 degC."""
+    d = device.stack_diameter_m or 1.0
+    return DESIGN_VELOCITY_MS * math.pi * d ** 2 / 4 * 3600 * 273.15 / (273.15 + 170.0)
 
 
 @dataclass
@@ -114,8 +126,8 @@ class SyntheticGenerator:
 
         load = self.load(factory, local)
         trend = self.trend(factory, local.date())
-        design_flow = device.design_flow_nm3h or 10000.0
-        design_co2 = device.design_co2_pct or 10.0
+        design_flow = device.design_flow_nm3h or default_design_flow(device)
+        design_co2 = device.design_co2_pct or DESIGN_CO2_BY_INDUSTRY.get((factory.industry or "").lower(), 10.0)
         flow = design_flow * load * trend * math.sqrt(upset) * (1 + st.ar) * (1 + self.rng.gauss(0, 0.008))
         co2 = design_co2 * (0.9 + 0.1 * min(load, 1.0)) * math.sqrt(upset) * (1 + self.rng.gauss(0, 0.012))
         base_temp = FLUE_TEMP_BY_FUEL.get((device.fuel_type or "").lower(), 170.0)
@@ -132,17 +144,13 @@ class SyntheticGenerator:
         diameter = device.stack_diameter_m or 1.0
         actual_m3h = flow * (273.15 + flue_temp) / 273.15 * (STD_PRESSURE_KPA / (pressure_hpa / 10))
         velocity = actual_m3h / 3600 / (math.pi * diameter ** 2 / 4)
-        hour = local.hour + local.minute / 60
         return {
-            "device_id": device.device_id,
+            "ip_address": device.ip_address,
             "timestamp": ts.isoformat(),
             "co2_pct": round(co2, 3),
             "flue_temp_c": round(flue_temp, 1),
             "velocity_ms": round(velocity, 3),
             "pressure": round(pressure_hpa, 1),
-            "temperature": round(27 + 6 * math.sin(2 * math.pi * (hour - 9) / 24) + self.rng.gauss(0, 0.4), 1),
-            "humidity": round(min(max(58 - 14 * math.sin(2 * math.pi * (hour - 9) / 24) + self.rng.gauss(0, 2), 15), 98), 1),
-            "firmware_version": device.firmware_version or "v2.0.0",
         }
 
     def hourly_kg(self, device: models.Device, factory: models.Factory, hour_start: datetime) -> dict:

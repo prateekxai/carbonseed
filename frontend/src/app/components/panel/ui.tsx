@@ -62,7 +62,7 @@ export function Badge({ children, tone = 'slate' }: { children: ReactNode; tone?
 }
 
 export function StatusDot({ status }: { status: 'online' | 'offline' | 'off' | null | undefined }) {
-  const map = { online: ['bg-accent-green', 'Online'], offline: ['bg-amber-500', 'No data'], off: ['bg-ink-faint', 'Switched off'] } as const;
+  const map = { online: ['bg-accent-green', 'Working'], offline: ['bg-amber-500', 'Not sending data'], off: ['bg-ink-faint', 'Switched off'] } as const;
   const [c, l] = map[status || 'off'];
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">

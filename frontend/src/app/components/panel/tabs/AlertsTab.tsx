@@ -47,7 +47,7 @@ export function AlertsTab({ factoryId, onNavigate }: TabProps) {
             <span>Week over week &gt; <b>{factory.weekly_threshold_pct ?? 10}%</b></span>
             <span>Month over month &gt; <b>{factory.monthly_threshold_pct ?? 10}%</b></span>
             <span>Annual limit projection ≥ <b>90%</b> / <b>100%</b></span>
-            <span>Stack spike &gt; <b>130%</b> of 7-day typical</span>
+            <span>Device spike &gt; <b>130%</b> of 7-day typical</span>
             <button className="ml-auto text-xs text-ink-muted hover:text-ink underline" onClick={() => onNavigate('settings')}>Change thresholds</button>
           </div>
         </Card>

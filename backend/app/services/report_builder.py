@@ -67,12 +67,9 @@ def build_report(db: Session, factory: models.Factory, kind: str, anchor: date) 
         d = d or {"kg": 0.0, "samples": 0, "co2": 0.0, "flow": 0.0, "temp": 0.0, "max": 0.0, "hours": 0}
         n = d["samples"] or 1
         nodes.append({
-            "device_id": dev.device_id, "name": dev.device_name, "stack": dev.stack_name, "fuel": dev.fuel_type,
+            "name": dev.device_name,
             "co2_t": round(d["kg"] / 1000, 3),
             "share_pct": round(d["kg"] / scope1 * 100, 1) if scope1 else 0.0,
-            "avg_co2_pct": round(d["co2"] / n, 2) if d["samples"] else None,
-            "avg_flow_nm3h": round(d["flow"] / n, 0) if d["samples"] else None,
-            "avg_flue_temp_c": round(d["temp"] / n, 1) if d["samples"] else None,
             "peak_rate_kg_h": round(d["max"], 1),
             "data_availability_pct": round(min(100.0, d["hours"] / hours_in_period * 100), 1),
         })
@@ -182,7 +179,7 @@ def build_report(db: Session, factory: models.Factory, kind: str, anchor: date) 
         "alerts": [{"time": to_ist(a.triggered_at).strftime("%d %b %Y %H:%M"), "severity": a.severity.value,
                     "title": a.title, "status": a.status.value} for a in alerts],
         "methodology": [
-            "Scope 1: CO2 (kg/h) = CO2 % v/v / 100 × flue-gas flow (Nm³/h) × 1.977 kg/Nm³, measured per stack node "
+            "Scope 1: CO2 (kg/h) = CO2 % v/v / 100 × flue-gas flow (Nm³/h) × 1.977 kg/Nm³, measured per chimney device "
             "and integrated over each sampling interval.",
             "Flue-gas flow is derived from stack velocity × cross-section, normalised to 0 °C and 101.325 kPa.",
             "Scope 2: monthly grid electricity (kWh) × grid emission factor (kg CO2/kWh, CEA CO2 Baseline Database).",
@@ -214,12 +211,10 @@ def to_csv(rep: dict) -> str:
         for k, v in rep["compliance"].items():
             w.writerow([k.replace("_", " ").capitalize(), v])
     w.writerow([])
-    w.writerow(["Nodes"])
-    w.writerow(["Device ID", "Name", "Stack", "Fuel", "CO2 (t)", "Share (%)", "Avg CO2 (%)", "Avg flow (Nm3/h)",
-                "Avg flue temp (C)", "Peak rate (kg/h)", "Data availability (%)"])
+    w.writerow(["Devices"])
+    w.writerow(["Device", "CO2 (t)", "Share (%)", "Peak rate (kg/h)", "Data availability (%)"])
     for n in rep["nodes"]:
-        w.writerow([n["device_id"], n["name"], n["stack"], n["fuel"], n["co2_t"], n["share_pct"], n["avg_co2_pct"],
-                    n["avg_flow_nm3h"], n["avg_flue_temp_c"], n["peak_rate_kg_h"], n["data_availability_pct"]])
+        w.writerow([n["name"], n["co2_t"], n["share_pct"], n["peak_rate_kg_h"], n["data_availability_pct"]])
     w.writerow([])
     w.writerow(["Breakdown"])
     if rep["breakdown"]:
@@ -271,11 +266,9 @@ def to_html(rep: dict) -> str:
     change_color = "#dc2626" if s["threshold_breached"] else ("#d97706" if change and change > 0 else "#059669")
 
     node_rows = "".join(
-        f"<tr><td>{html.escape(n['name'])}<div class='muted'>{html.escape(n['device_id'])} · {html.escape(n['stack'] or '')}</div></td>"
-        f"<td>{html.escape(n['fuel'] or '—')}</td><td class='num'>{_fmt(n['co2_t'], 2)}</td><td class='num'>{_fmt(n['share_pct'], 1)}%</td>"
-        f"<td class='num'>{_fmt(n['avg_co2_pct'])}</td><td class='num'>{_fmt(n['avg_flow_nm3h'], 0)}</td>"
-        f"<td class='num'>{_fmt(n['avg_flue_temp_c'], 1)}</td><td class='num'>{_fmt(n['data_availability_pct'], 1)}%</td></tr>"
-        for n in rep["nodes"]) or "<tr><td colspan='8' class='muted'>No nodes</td></tr>"
+        f"<tr><td>{html.escape(n['name'])}</td><td class='num'>{_fmt(n['co2_t'], 2)}</td><td class='num'>{_fmt(n['share_pct'], 1)}%</td>"
+        f"<td class='num'>{_fmt(n['peak_rate_kg_h'], 0)}</td><td class='num'>{_fmt(n['data_availability_pct'], 1)}%</td></tr>"
+        for n in rep["nodes"]) or "<tr><td colspan='5' class='muted'>No devices</td></tr>"
 
     bkeys = list(rep["breakdown"][0].keys()) if rep["breakdown"] else []
     headers = {"label": "Period", "scope1_t": "Scope 1 (t)", "kwh": "Electricity (kWh)", "scope2_t": "Scope 2 (t)", "total_t": "Total (t)"}
@@ -298,7 +291,7 @@ def to_html(rep: dict) -> str:
     if rep["report_type"] == "annual":
         declaration = f"""<h2>Declaration</h2>
         <p>I hereby certify that the emissions reported above for <b>{html.escape(f['name'])}</b> for {html.escape(p['label'])}
-        are based on continuous stack measurements from the installed Carbonseed nodes and on electricity consumption
+        are based on continuous chimney measurements from the installed Carbonseed devices and on electricity consumption
         as per utility bills, and are true to the best of my knowledge.</p>
         <div class="sign"><div>Authorised signatory</div><div>Date &amp; seal</div></div>"""
 
@@ -334,8 +327,8 @@ ul{{padding-left:18px;color:#525252}} @media print{{body{{padding:0}} .noprint{{
 
 {compliance_html}
 
-<h2>Emissions by stack node</h2>
-<table><tr><th>Node</th><th>Fuel</th><th class="num">CO2 (t)</th><th class="num">Share</th><th class="num">Avg CO2 %</th><th class="num">Avg flow Nm³/h</th><th class="num">Flue °C</th><th class="num">Data avail.</th></tr>{node_rows}</table>
+<h2>Emissions by device</h2>
+<table><tr><th>Device</th><th class="num">CO2 (t)</th><th class="num">Share</th><th class="num">Peak kg/h</th><th class="num">Data avail.</th></tr>{node_rows}</table>
 
 <h2>Breakdown</h2>
 {_bar_chart(rep['breakdown'], 'total_t' if rep['report_type'] == 'annual' else 'scope1_t')}

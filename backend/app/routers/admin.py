@@ -29,7 +29,8 @@ def platform_overview(
     windows = emissions.load_window(db, ids, emissions.window_start(now), now)
     fy_agg = emissions.fy_aggregates(db, ids, now)
     fy_s2 = emissions.fy_scope2_entries(db, ids, now)
-    all_devices = db.query(models.Device).filter(models.Device.factory_id.in_(ids)).all() if ids else []
+    all_devices = db.query(models.Device).filter(
+        models.Device.factory_id.in_(ids), models.Device.archived.isnot(True)).all() if ids else []
     alert_counts = dict(db.query(models.Alert.factory_id, func.count(models.Alert.id)).filter(
         models.Alert.status == models.AlertStatus.ACTIVE).group_by(models.Alert.factory_id).all())
     owners = {}

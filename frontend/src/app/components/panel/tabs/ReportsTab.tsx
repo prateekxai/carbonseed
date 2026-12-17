@@ -18,8 +18,8 @@ interface ReportJson {
 }
 
 const META: Record<Kind, { title: string; desc: string }> = {
-  daily: { title: 'Daily report', desc: 'One day of stack emissions, hour by hour, compared with the previous day.' },
-  weekly: { title: 'Weekly report', desc: 'Monday–Sunday totals per node and per day, compared with the previous week.' },
+  daily: { title: 'Daily report', desc: 'One day of chimney emissions, hour by hour, compared with the previous day.' },
+  weekly: { title: 'Weekly report', desc: 'Monday–Sunday totals per device and per day, compared with the previous week.' },
   monthly: { title: 'Monthly report', desc: 'Scope 1 + Scope 2 for a calendar month, day-wise, with pro-rata limit check.' },
   annual: { title: 'Annual compliance report', desc: 'Financial-year (Apr–Mar) Scope 1 + Scope 2 by month, limit status, alerts and declaration.' },
 };
@@ -154,7 +154,7 @@ export function ReportsTab({ factoryId }: TabProps) {
 
       <Notice tone="slate">
         <b>PDF</b> opens a print-ready report in a new tab — choose “Save as PDF” in the print dialog. <b>CSV</b> contains the same figures for spreadsheets.
-        Reports are generated automatically from the stack data and electricity entries; nothing needs to be compiled by hand.
+        Reports are generated automatically from the device data and electricity entries; nothing needs to be compiled by hand.
       </Notice>
 
       <Card className="p-6 overflow-x-auto">

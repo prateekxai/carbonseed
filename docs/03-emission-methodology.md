@@ -80,5 +80,5 @@ Projected use     = (Scope 1 projected + Scope 2 projected) / annual limit
 ## Data quality
 
 * **Data availability** per node in reports = hours with data / hours in the period.
-* Readings with missing CO2 % or flow are stored but contribute no CO2 (e.g. the old firmware payload).
+* Readings with missing CO2 % or flow are stored but contribute no CO2 (e.g. a device that sends only CO2 %).
 * A node switched OFF by the industry is rejected at `/ingest` (HTTP 409) and skipped by the simulator.

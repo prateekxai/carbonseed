@@ -76,73 +76,39 @@ API docs at: http://localhost:8000/docs
 - `POST /auth/login` - Login
 - `GET /auth/me` - Get current user
 
-### Devices
-- `POST /devices/register` - Register new device
-- `GET /devices` - List devices
-- `GET /devices/{id}/status` - Device status with uptime
+### Devices (industry owner)
+- `GET /devices` - List the industry's devices with status
+- `POST /devices` - Add a device: `{device_name, ip_address, stack_diameter_m}`
+- `PUT /devices/{id}` - Edit name / IP / chimney diameter
+- `POST /devices/{id}/toggle?enabled=` - Switch ON/OFF
+- `DELETE /devices/{id}` - Delete
 
 ### Data Ingestion
-- `POST /ingest` - Ingest sensor data from ESP32
-- `GET /data/latest` - Latest readings summary
-- `GET /data/timeseries` - Time series data for charts
+- `POST /ingest` - One reading from a CO2 device
 
-### Insights & Analytics
-- `GET /insights` - Analytics insights (24h, 7d, 30d)
-- `GET /alerts` - List alerts
-- `POST /alerts/{id}/acknowledge` - Acknowledge alert
+### Emissions, alerts, reports
+- `GET /emissions/overview`, `/emissions/series`, `/emissions/comparisons`, `/emissions/live`
+- `GET /alerts`, `POST /alerts/{id}/acknowledge`, `POST /alerts/{id}/resolve`
+- `GET /reports/{daily|weekly|monthly|annual}?format=json|csv|html`
 
-### Reports
-- `GET /reports/weekly` - Weekly report
-- `GET /reports/monthly` - Monthly report
-- `GET /reports/compliance` - Compliance report (SPCB, PAT, CBAM)
+Full list: [docs/08-api-reference.md](../docs/08-api-reference.md).
 
-## Database Schema
+## Device payload
 
-### Core Models
-
-**User** - Factory users with role-based access
-**Factory** - Industrial facilities
-**Device** - ESP32 edge devices
-**SensorReading** - Time series sensor data
-**Alert** - Anomaly alerts
-**Report** - Generated reports
-
-## ESP32 Integration
-
-Devices should POST to `/ingest` with:
+Devices POST to `/ingest` with:
 
 ```json
 {
-  "device_id": "ESP32-SF-001",
-  "timestamp": "2025-01-16T10:30:00Z",
-  "temperature": 850.5,
-  "gas_index": 320.0,
-  "vibration_x": 2.1,
-  "vibration_y": 1.8,
-  "vibration_z": 2.3,
-  "humidity": 45.0,
-  "pressure": 1013.2,
-  "power_consumption": 32.5
+  "ip_address": "192.168.10.21",
+  "timestamp": "2026-12-16T17:53:04Z",
+  "co2_pct": 8.6,
+  "flue_temp_c": 207.5,
+  "velocity_ms": 15.27,
+  "pressure": 1006.2
 }
 ```
 
-## Analytics Logic
-
-The system implements simple, explainable analytics:
-
-1. **Rolling Averages** - Track trends over time
-2. **Baseline Comparison** - Compare current vs historical
-3. **Threshold Detection** - Alert when limits exceeded
-4. **Health Scores** - Simple scoring algorithms
-
-### Future ML Integration
-
-Comments in code indicate where ML models would plug in:
-- Anomaly detection via Gemini API
-- Predictive maintenance
-- Energy optimization recommendations
-
-Ready for integration with hosted ML services.
+See [docs/06-device-protocol.md](../docs/06-device-protocol.md).
 
 ## Production Considerations
 

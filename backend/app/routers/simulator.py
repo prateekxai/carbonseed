@@ -13,7 +13,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app import auth, models
+from app import auth, models, schemas
+from app.routers.data import find_node
 from app.database import get_db
 from app.deps import check_device_access, require_admin, require_manager
 from app.services import emissions, simulation
@@ -23,25 +24,8 @@ from app.services.timeutil import as_utc, now_utc
 router = APIRouter(prefix="/simulator", tags=["Data Simulator"])
 
 
-class SimulatorReading(BaseModel):
-    device_id: str
-    timestamp: Optional[datetime] = None
-    co2_pct: Optional[float] = None
-    flue_temp_c: Optional[float] = None
-    velocity_ms: Optional[float] = None
-    flow_nm3h: Optional[float] = None
-    temperature: Optional[float] = None
-    humidity: Optional[float] = None
-    pressure: Optional[float] = None
-    gas_index: Optional[float] = None
-    vibration_x: Optional[float] = None
-    vibration_y: Optional[float] = None
-    vibration_z: Optional[float] = None
-    power_consumption: Optional[float] = None
-
-
 class SimulatorBatch(BaseModel):
-    readings: List[SimulatorReading]
+    readings: List[schemas.SensorReadingCreate]
 
 
 @router.get("/synthetic")
@@ -54,7 +38,7 @@ def synthetic_series(
     current_user: models.User = Depends(auth.get_current_active_user),
 ):
     """Generate (without storing) the time series a node would send over the last N minutes."""
-    device = db.query(models.Device).filter(models.Device.device_id == device_id).first()
+    device = find_node(db, None, device_id)
     if not device:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Device not found")
     check_device_access(current_user, device)
@@ -95,7 +79,7 @@ def sim_status(
         "enabled": cfg.simulation_enabled, "interval_sec": cfg.simulation_interval_sec,
         "loop": simulation.stats(),
         "industries": [{"id": f.id, "name": f.name, "simulation_enabled": bool(f.simulation_enabled),
-                        "nodes_on": sum(1 for d in f.devices if d.is_active)} for f in factories],
+                        "nodes_on": sum(1 for d in f.devices if d.is_active and not d.archived)} for f in factories],
     }
 
 
@@ -110,12 +94,13 @@ def simulate_batch_data(
     ingested, errors = 0, []
     acc = emissions.HourlyAccumulator()
     for reading in sorted(batch.readings, key=lambda r: r.timestamp or now_utc()):
-        device = db.query(models.Device).filter(models.Device.device_id == reading.device_id).first()
+        node = reading.ip_address or reading.device_id
+        device = find_node(db, reading.ip_address, reading.device_id)
         if not device:
-            errors.append({"device_id": reading.device_id, "error": "Device not found"})
+            errors.append({"node": node, "error": "Device not found"})
             continue
         if current_user.role != models.UserRole.ADMIN and device.factory_id != current_user.factory_id:
-            errors.append({"device_id": reading.device_id, "error": "Not authorized for this device"})
+            errors.append({"node": node, "error": "Not authorized for this node"})
             continue
         emissions.ingest_reading(db, device, reading.model_dump(), source="simulator", acc=acc)
         ingested += 1

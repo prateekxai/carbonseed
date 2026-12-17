@@ -85,32 +85,33 @@ class Factory(Base):
 
 
 class Device(Base):
-    __tablename__ = "devices"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    device_id = Column(String(100), unique=True, index=True, nullable=False)
-    device_name = Column(String(255), nullable=False)
-    device_type = Column(String(100))  # ESP32, etc.
-    factory_id = Column(Integer, ForeignKey("factories.id"), nullable=False)
-    machine_name = Column(String(255))  # Which machine this is installed on
-    location = Column(String(255))  # Location within factory
-    is_active = Column(Boolean, default=True)  # node switched ON/OFF by the industry
-    last_seen = Column(DateTime(timezone=True))
-    firmware_version = Column(String(50))
+    """
+    A CO2 node (ESP32) on an emission stack.
 
-    # --- Stack / node configuration ---
-    ip_address = Column(String(64))
-    mac_address = Column(String(32))
-    stack_name = Column(String(255))            # e.g. "Kiln main stack"
-    fuel_type = Column(String(100))             # coal, pet coke, natural gas, furnace oil ...
-    stack_height_m = Column(Float)
-    stack_diameter_m = Column(Float)            # used to convert velocity -> volumetric flow
-    sampling_interval_sec = Column(Integer, default=300)
-    design_flow_nm3h = Column(Float)            # nominal flue-gas flow (Nm3/h)
-    design_co2_pct = Column(Float)              # nominal CO2 concentration (% v/v)
+    The industry adds a node with just a name, its IP address and the chimney
+    diameter, and can rename it, switch it ON/OFF or delete it.
+    """
+    __tablename__ = "devices"
+
+    id = Column(Integer, primary_key=True, index=True)
+    device_id = Column(String(100), unique=True, index=True, nullable=False)  # auto-assigned node code
+    device_name = Column(String(255), nullable=False)
+    factory_id = Column(Integer, ForeignKey("factories.id"), nullable=False)
+    ip_address = Column(String(64), index=True)   # how a node identifies itself on POST /ingest
+    stack_diameter_m = Column(Float)              # chimney diameter: velocity -> volumetric flow
+    is_active = Column(Boolean, default=True)     # switched ON/OFF by the industry
+    archived = Column(Boolean, default=False)     # deleted by the industry but kept for past reports
+    last_seen = Column(DateTime(timezone=True))
+
+    # Internal (not shown in the panels)
+    sampling_interval_sec = Column(Integer, default=300)  # expected reporting interval, for integration
+    fuel_type = Column(String(100))               # simulator profile only
+    design_flow_nm3h = Column(Float)              # simulator profile only (nominal flue-gas flow)
+    design_co2_pct = Column(Float)                # simulator profile only (nominal CO2 %)
+
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-    
+
     factory = relationship("Factory", back_populates="devices")
     sensor_readings = relationship("SensorReading", back_populates="device")
     alerts = relationship("Alert", back_populates="device")
@@ -118,39 +119,24 @@ class Device(Base):
 
 
 class SensorReading(Base):
-    """
-    Time series sensor data from ESP32 devices.
-    In production, consider using TimescaleDB hypertables for better time series performance.
-    """
+    """One raw stack reading from a CO2 node (kept ~45 days; analytics read emission_hourly)."""
     __tablename__ = "sensor_readings"
-    
+
     id = Column(Integer, primary_key=True, index=True)
     device_id = Column(Integer, ForeignKey("devices.id"), nullable=False, index=True)
     timestamp = Column(DateTime(timezone=True), nullable=False, index=True)
-    
-    # Sensor values
-    temperature = Column(Float)  # Celsius
-    gas_index = Column(Float)  # Air quality/gas sensor reading
-    vibration_x = Column(Float)  # Vibration on X axis
-    vibration_y = Column(Float)  # Vibration on Y axis
-    vibration_z = Column(Float)  # Vibration on Z axis
-    
-    # Optional additional metrics
-    humidity = Column(Float)
-    pressure = Column(Float)
-    power_consumption = Column(Float)  # kWh
 
-    # --- Stack CO2 measurement (Scope 1) ---
-    co2_pct = Column(Float)        # CO2 concentration, % v/v (NDIR)
+    co2_pct = Column(Float)        # CO2 concentration, % v/v
     flue_temp_c = Column(Float)    # flue gas temperature
-    velocity_ms = Column(Float)    # flue gas velocity (pitot / DP sensor)
-    flow_nm3h = Column(Float)      # normalised flue gas flow
-    co2_kg_h = Column(Float)       # computed CO2 mass rate
-    co2_kg = Column(Float)         # CO2 mass attributed to this reading's interval
+    velocity_ms = Column(Float)    # flue gas velocity
+    pressure = Column(Float)       # ambient pressure, hPa
+    flow_nm3h = Column(Float)      # normalised flue gas flow (computed)
+    co2_kg_h = Column(Float)       # CO2 mass rate (computed)
+    co2_kg = Column(Float)         # CO2 mass attributed to this reading's interval (computed)
     source = Column(String(20), default="device")  # device | simulator | seed
-    
+
     created_at = Column(DateTime(timezone=True), server_default=func.now())
-    
+
     device = relationship("Device", back_populates="sensor_readings")
 
 
@@ -209,7 +195,7 @@ class Alert(Base):
     factory_id = Column(Integer, ForeignKey("factories.id"), nullable=False)
     dedupe_key = Column(String(200), index=True)  # prevents raising the same alert twice for a period
     
-    alert_type = Column(String(100))  # temperature_high, vibration_anomaly, device_offline, etc.
+    alert_type = Column(String(100))  # daily_increase, weekly_increase, monthly_increase, annual_limit, emission_spike
     severity = Column(SQLEnum(AlertSeverity), default=AlertSeverity.INFO)
     status = Column(SQLEnum(AlertStatus), default=AlertStatus.ACTIVE)
     
@@ -232,10 +218,8 @@ class Alert(Base):
 
 
 class Signal(Base):
-    """
-    Generated signals from sensor data analysis.
-    These are insights/anomalies detected from the data using the Gemini API or rule-based logic.
-    """
+    """Legacy table from the pre-CO2 version. Not used any more; kept only so old rows
+    are cleaned up when a node or industry is deleted."""
     __tablename__ = "signals"
     
     id = Column(Integer, primary_key=True, index=True)

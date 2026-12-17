@@ -13,21 +13,27 @@ New tables are created automatically; new columns on existing tables are added b
 | `daily_threshold_pct` / `weekly_threshold_pct` / `monthly_threshold_pct` | alert thresholds (15 / 10 / 10) |
 | `simulation_enabled` | per-industry synthetic stream switch |
 
-## devices — stack nodes *(extended)*
+## devices — CO2 devices on chimneys
 | Column | Notes |
 |---|---|
-| device_id | hardware ID, unique |
-| device_name, device_type, machine_name, location, firmware_version, last_seen | existing |
+| device_id | internal device code, unique (auto `NODE-XXXXXX` for devices added in the panel) |
+| `device_name` | e.g. "Device 1", set by the industry |
+| `ip_address` | entered by the industry; how the device identifies itself on `/ingest`; unique among non-deleted devices |
+| `stack_diameter_m` | chimney diameter, used to turn velocity into flow |
 | `is_active` | ON / OFF switch |
-| `ip_address`, `mac_address` | network identity |
-| `stack_name`, `fuel_type`, `stack_height_m`, `stack_diameter_m` | stack description; diameter is used for flow |
-| `sampling_interval_sec` | default 300 |
-| `design_flow_nm3h`, `design_co2_pct` | nominal operating point (spike baseline fallback, simulator profile) |
+| `archived` | deleted by the industry but kept (hidden) because it has emission history |
+| last_seen | last reading |
+| `sampling_interval_sec` | internal, default 300 |
+| `fuel_type`, `design_flow_nm3h`, `design_co2_pct` | internal simulator profile / spike baseline fallback; not shown in the panels |
 
-## sensor_readings — raw *(extended)*
-Existing ambient / legacy columns plus `co2_pct`, `flue_temp_c`, `velocity_ms`, `flow_nm3h`
-(derived), `co2_kg_h` (derived), `co2_kg` (mass for the interval), `source` (device / simulator /
-seed / upload). Retained 45 days.
+Old columns from the pre-CO2 schema (device_type, machine_name, location, firmware_version,
+mac_address, stack_name, stack_height_m) are left in the database but no longer used.
+
+## sensor_readings — raw
+`co2_pct`, `flue_temp_c`, `velocity_ms`, `pressure`, `flow_nm3h` (derived), `co2_kg_h` (derived),
+`co2_kg` (mass for the interval), `source` (device / simulator / seed). Retained 45 days. Old columns
+(temperature, gas_index, vibration_x/y/z, humidity, power_consumption) are left in the database but
+no longer written or read. The old `signals` table is likewise unused.
 
 ## emission_hourly — roll-up *(new)*
 | Column | Notes |

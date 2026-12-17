@@ -11,9 +11,10 @@ ESP32 hardware is not installed yet. Two mechanisms make the product behave exac
 | Electricity (Scope 2) | April → last month | monthly |
 | Alerts | replayed once per day over the last 3 weeks + stack spikes | – |
 
-Demo industries and nodes:
+Demo industries and devices (each industry has "Device 1" and "Device 2"; the source and fuel below
+are only the simulator profile and are not shown in the panels):
 
-| Industry | Pattern | Nodes (stack · fuel · design flow · CO2) |
+| Industry | Pattern | Device 1 ; Device 2 (source · fuel · design flow · CO2) |
 |---|---|---|
 | Steel Forge Industries, Pune | continuous | Reheating furnace · furnace oil · 18 000 Nm³/h · 8.5 % ; Boiler · coal · 6 500 · 11.5 % |
 | Chemical Processing Ltd, Vadodara | continuous | Thermic fluid heater · coal · 9 000 · 12 % ; Gas boiler · natural gas · 7 000 · 8 % (switched off 4 days ago) |
@@ -22,7 +23,7 @@ Demo industries and nodes:
 
 Built-in scenarios so every screen has something to show:
 * **Steel** – current week ≈ +13 % vs last week → weekly alert; projected at ~94 % of limit (*Approaching*).
-* **Chemicals** – falling week (one node off) → green; ~78 % of limit.
+* **Chemicals** – falling week (one device off) → green; ~78 % of limit.
 * **Cement** – yesterday +20 % → daily alert; projected ~104 % of limit → critical *Projected to exceed*.
 * **Textiles** – +6–7 % week (below threshold); ~71 % of limit.
 
@@ -48,7 +49,7 @@ data are skipped unless `--reset` is given.
 * **Catch-up:** if a node has been silent for more than 2 × its sampling interval (server asleep,
   simulation was off) the gap is back-filled at the sampling interval (max 3 days) — the same thing a
   real ESP32 does when it replays its offline buffer. This keeps daily totals continuous.
-* Switching a node OFF in *Nodes* stops its stream; switching it ON starts a fresh window (no back-fill
+* Switching a device OFF in *Devices* stops its stream; switching it ON starts a fresh window (no back-fill
   for the time it was deliberately off).
 * Raw readings older than 45 days are pruned; roll-ups stay.
 
@@ -70,7 +71,7 @@ velocity  = flow at flue conditions / stack area      (the backend converts it b
 
 | Endpoint | Who | Purpose |
 |---|---|---|
-| `GET /simulator/synthetic?device_id=&minutes=&interval_sec=` | any user with access to the node | Returns the ESP32 payloads the node would send over the window (not stored), with the derived flow and kg/h |
+| `GET /simulator/synthetic?device_id=&minutes=&interval_sec=` | any user with access to the device (`device_id` = internal device code) | Returns the payloads the device would send over the window (not stored), with the derived flow and kg/h |
 | `POST /simulator/tick` | super admin | Run one simulation round immediately |
 | `GET /simulator/status` | super admin | Switches, interval, loop counters, per-industry state |
 | `POST /simulator/ingest-batch` | owner / admin | Push hand-written payloads through the real pipeline |

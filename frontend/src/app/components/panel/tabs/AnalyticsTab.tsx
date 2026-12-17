@@ -68,7 +68,7 @@ export function AnalyticsTab({ factoryId }: TabProps) {
       <Card className="p-6">
         <CardHeader
           title={`${period[0].toUpperCase() + period.slice(1)} emissions & change`}
-          subtitle={period === 'monthly' ? 'Bars: Scope 1 (stacks) + Scope 2 (electricity), t CO2 · Line: Scope 1 change vs previous period' : 'Bars: Scope 1, t CO2 · Line: change vs previous period (current period compared on the same elapsed span)'}
+          subtitle={period === 'monthly' ? 'Bars: Scope 1 (chimney) + Scope 2 (electricity), t CO2 · Line: Scope 1 change vs previous period' : 'Bars: Scope 1, t CO2 · Line: change vs previous period (current period compared on the same elapsed span)'}
           right={breaches ? <Badge tone="red">{breaches} threshold breach{breaches > 1 ? 'es' : ''}</Badge> : <Badge tone="green">No breaches</Badge>} />
         {!items ? <Spinner /> : (
           <ResponsiveContainer width="100%" height={320}>
@@ -120,7 +120,7 @@ export function AnalyticsTab({ factoryId }: TabProps) {
           </table>
         </Card>
         <Card className="p-6">
-          <CardHeader title="Share by stack node" subtitle={`Scope 1 over the ${items?.length || ''} ${kind}s shown`} />
+          <CardHeader title="Share by device" subtitle={`Scope 1 over the ${items?.length || ''} ${kind}s shown`} />
           <ResponsiveContainer width="100%" height={200}>
             <PieChart>
               <Pie data={pie} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
