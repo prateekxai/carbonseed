@@ -1,6 +1,6 @@
 # 8. API reference
 
-Base URL: `http://localhost:8000` (interactive docs at `/docs`). All endpoints except `/auth/login`,
+Base URL: `https://carbonseed-api.workspace-infoga.workers.dev` (local: `http://localhost:8787`). All endpoints except `/auth/login`,
 `/auth/signup` and `/ingest` need `Authorization: Bearer <token>`.
 
 **`factory_id` rule:** industry users always get their own factory (the parameter is ignored);

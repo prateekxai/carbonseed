@@ -30,4 +30,4 @@ generates daily, weekly, monthly and yearly compliance reports automatically.
 | Industry admin – Aravali Clinker Works (cement) | owner@aravaliclinker.in | password123 | `/dashboard` |
 | Industry admin – Noyyal Textile Processors | owner@noyyaltextiles.in | password123 | `/dashboard` |
 
-The last two logins and their industries are new demo data added by `backend/seed.py`.
+The last two logins and their industries are new demo data added by `backend-fastapi/seed.py`.

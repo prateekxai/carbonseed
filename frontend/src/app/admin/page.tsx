@@ -35,7 +35,7 @@ interface LoopStats {
   last_tick: string | null;
   ticks: number;
   readings: number;
-  backfilled: number;
+  backfilled: number | null;
   last_error: string | null;
 }
 
@@ -704,7 +704,7 @@ function SimulationSection({ tick, onChanged }: { tick: number; onChanged: () =>
               onChange={(v) => run('master', () => putConfig({ simulation_enabled: v }), v ? 'Simulation switched ON' : 'Simulation switched OFF')} />
           </div>
           <div className="mt-5">
-            <Field label="Tick interval (seconds)" hint="5–300 s. Each tick sends one reading per switched-on device.">
+            <Field label="Tick interval (seconds)" hint="5–300 s. Spacing of the simulated readings; each one-minute run fills the minute at this spacing.">
               <div className="flex gap-2">
                 <input type="number" min={5} max={300} className={inputCls} value={interval} onChange={(e) => setIntervalSec(e.target.value)} />
                 <Button onClick={saveInterval} disabled={busy === 'interval' || Number(interval) === status.interval_sec}>Save</Button>
@@ -717,15 +717,15 @@ function SimulationSection({ tick, onChanged }: { tick: number; onChanged: () =>
         </Card>
 
         <Card className="p-5 lg:col-span-2">
-          <CardHeader title="Simulation loop" subtitle="Background generator on the API server"
+          <CardHeader title="Simulation loop" subtitle="Runs every minute on the API (Cloudflare cron)"
             right={<Button size="sm" variant="primary" onClick={pushTick} disabled={busy === 'tick'}>{busy === 'tick' ? 'Running…' : 'Push one tick now'}</Button>} />
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
             {[
               ['Loop', loop.running ? <span key="r" className="text-accent-green">Running</span> : <span key="s" className="text-ink-faint">Stopped</span>],
               ['Last tick', timeAgo(loop.last_tick)],
-              ['Ticks', fmtNum(loop.ticks)],
-              ['Readings', fmtNum(loop.readings)],
-              ['Back-filled', fmtNum(loop.backfilled)],
+              ['Ticks (24 h)', fmtNum(loop.ticks)],
+              ['Readings (24 h)', fmtNum(loop.readings)],
+              ['Schedule', 'every min'],
             ].map(([label, value]) => (
               <div key={String(label)} className="rounded-xl bg-surface-muted px-3 py-3">
                 <div className="text-[11px] uppercase tracking-wider text-ink-muted">{label}</div>
@@ -736,7 +736,7 @@ function SimulationSection({ tick, onChanged }: { tick: number; onChanged: () =>
           {loop.last_error ? (
             <p className="mt-4 text-xs text-red-600 font-mono break-all">Last error: {loop.last_error}</p>
           ) : (
-            <p className="mt-4 text-xs text-ink-faint">Counters are since the API server last started · auto-refresh every 15 s.</p>
+            <p className="mt-4 text-xs text-ink-faint">Runs every minute on Cloudflare (cron) · counters cover the last 24 h · auto-refresh every 15 s.</p>
           )}
         </Card>
       </div>

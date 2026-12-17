@@ -41,4 +41,4 @@ Every generation is logged in `reports` and shown under *Reports → Generation 
 The annual report is structured for an industry's own CO2 compliance record under its SPCB consent
 and for CCTS / BRSR style disclosures. Carbonseed does not file anything with a regulator; the
 industry downloads, signs and submits. Exact formats differ by state board and scheme — the report
-template is in `backend/app/services/report_builder.py` and can be adapted per board.
+template is in `backend/src/reports.ts` and can be adapted per board.

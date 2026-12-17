@@ -1,6 +1,9 @@
 // Thin API client shared by the industry dashboard and the super-admin console.
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const PROD_API_URL = 'https://carbonseed-api.workspace-infoga.workers.dev';
+/** NEXT_PUBLIC_API_URL wins; otherwise the local Worker (wrangler dev) on localhost, the deployed Worker elsewhere. */
+export const API_URL = process.env.NEXT_PUBLIC_API_URL
+  || (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname) ? PROD_API_URL : 'http://localhost:8787');
 
 export class ApiError extends Error {
   status: number;

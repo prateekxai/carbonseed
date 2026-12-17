@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "carbonseed-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-20",
+  "workers_dev": true,
+  // Run the Worker close to the Neon database (ap-southeast-2) instead of close to the user:
+  // every request makes several database round trips.
+  "placement": { "mode": "smart" },
+  // Data simulation: one tick a minute (generates readings at simulation_interval_sec inside it).
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "FRONTEND_URL": "https://carbonseed.pages.dev",
+    "ACCESS_TOKEN_EXPIRE_MINUTES": "1440"
+  },
+  "observability": { "enabled": true }
+  // Secrets (wrangler secret put): DATABASE_URL, SECRET_KEY
+}

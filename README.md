@@ -13,23 +13,32 @@ reports, device protocol, simulation, API, data model, setup, roadmap.
 
 ## Structure
 ```
-backend/    FastAPI + PostgreSQL – ingestion, CO2 engine, alerts, reports, simulator
-frontend/   Next.js 14 – homepage, industry panel (/dashboard), super-admin console (/admin)
+backend/          Hono API on Cloudflare Workers + Neon Postgres – ingestion, CO2 engine, alerts,
+                  reports, simulation (cron every minute)
+frontend/         Next.js 14 static export on Cloudflare Pages – homepage, industry panel
+                  (/dashboard), super-admin console (/admin)
+backend-fastapi/  previous FastAPI version, kept for the demo-data seed script (seed.py)
 esp32/      old Arduino firmware, to be rewritten for CO2 (contract: docs/06)
 docs/       Documentation
 ```
 
+## Live
+* Frontend: https://carbonseed.pages.dev (Cloudflare Pages, built from `frontend/` on every push to `main`)
+* API: https://carbonseed-api.workspace-infoga.workers.dev (Cloudflare Worker `carbonseed-api`)
+
 ## Quick start
 ```bash
-# backend (Python 3.11)
-cd backend && python3.11 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env            # set DATABASE_URL to a Carbonseed database
-python seed.py                  # demo industries, nodes, 4 weeks of readings, FY history
-uvicorn app.main:app --reload   # http://localhost:8000/docs
+# backend (Hono on a local Worker runtime)
+cd backend && npm install
+printf 'DATABASE_URL=postgresql://...\nSECRET_KEY=...\n' > .dev.vars
+npm run dev                     # http://localhost:8787
+npm run deploy                  # wrangler deploy (secrets: wrangler secret put DATABASE_URL / SECRET_KEY)
 
 # frontend
-cd frontend && npm install && npm run dev   # http://localhost:3000
+cd frontend && npm install && npm run dev   # http://localhost:3000 (talks to localhost:8787)
+
+# demo data (once, Python 3.11) – see docs/07
+cd backend-fastapi && pip install -r requirements.txt && python seed.py
 ```
 
 ## Demo logins
@@ -49,8 +58,9 @@ Electricity bill ─► monthly kWh × grid factor ─────────�
                                                                                               ▼
                    comparisons · threshold alerts · annual-limit projection · reports (PDF / CSV)
 ```
-Until the hardware is installed the super admin switches on **simulation**, which feeds every node
-with synthetic readings in exactly the ESP32 format through the same pipeline.
+Until the hardware is installed the super admin switches on **simulation**, which feeds every
+device with synthetic readings in exactly the device format through the same pipeline (a Cloudflare
+cron trigger runs it every minute).
 
 ## License
 Proprietary - Carbonseed 2026

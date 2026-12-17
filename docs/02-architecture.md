@@ -6,11 +6,11 @@ flowchart LR
     N1[ESP32 node · stack 1]
     N2[ESP32 node · stack 2]
   end
-  SIM[Simulation loop<br/>synthetic ESP32 payloads]
+  SIM[Simulation · cron every minute<br/>synthetic device payloads]
   N1 -- POST /ingest --> API
   N2 -- POST /ingest --> API
   SIM -- same pipeline --> PIPE
-  subgraph API[FastAPI backend]
+  subgraph API[Hono API · Cloudflare Worker]
     PIPE[Ingestion pipeline<br/>flow normalisation · kg CO2/h · interval integration]
     ROLL[(emission_hourly<br/>roll-up)]
     RAW[(sensor_readings<br/>raw, 45 days)]
@@ -32,53 +32,52 @@ flowchart LR
 | Layer | Tech | Location |
 |---|---|---|
 | Edge | ESP32 + NDIR CO2 sensor + flue temperature + pitot/DP velocity sensor | `esp32/` (old firmware, to be rewritten; contract in [06](06-device-protocol.md)) |
-| API | FastAPI, SQLAlchemy 2, PostgreSQL (Neon / any Postgres; SQLite also works for the engine) | `backend/app` |
-| Frontend | Next.js 14 (app router), Tailwind, framer-motion, Recharts | `frontend/src` |
+| API | Hono on Cloudflare Workers, Neon Postgres via `@neondatabase/serverless` (HTTP) | `backend/src` |
+| Frontend | Next.js 14 (app router, static export), Tailwind, framer-motion, Recharts — Cloudflare Pages | `frontend/src` |
 
 ## Backend layout
 
 ```
-backend/app/
-  main.py              app, CORS, schema sync on start, starts the simulation loop
-  models.py            SQLAlchemy models (see 09-data-model)
-  schemas.py           Pydantic request/response models
-  schema_sync.py       additive schema migration (adds new columns, never drops)
-  deps.py              access helpers: which factory a request may touch
-  routers/
-    auth.py            login (role-based redirect), signup, users
-    devices.py         stack nodes: add / configure / toggle / remove
-    data.py            POST /ingest (ESP32), bulk upload, legacy data endpoints
-    emissions.py       overview, series, comparisons, live stream, raw readings
-    electricity.py     Scope 2 monthly entries
-    alerts.py          alerts list / acknowledge / resolve
-    reports.py         daily / weekly / monthly / annual reports, history
-    admin.py           super-admin overview, platform config, onboarding, simulation switches
-    simulator.py       synthetic data API, manual tick, status
-    factories.py       factory CRUD (thresholds, limit, details)
-  services/
-    emissions.py       physics, ingestion pipeline, roll-up upsert, aggregation, comparisons, alert rules
-    synthetic.py       synthetic stack-emission generator (ESP32 payload format)
-    simulation.py      background loop, back-fill, raw-data retention
-    report_builder.py  report assembly + CSV + print-ready HTML
-    timeutil.py        IST periods, financial year
+backend/
+  wrangler.jsonc        Worker config: name carbonseed-api, cron "* * * * *", smart placement
+  src/
+    index.ts            app, CORS, error handling, cron (simulation) handler
+    db.ts               Neon HTTP client (query, one, transaction)
+    auth.ts             JWT (HS256), password hashing (PBKDF2; old bcrypt hashes upgraded on login),
+                        access helpers: which factory a request may touch
+    time.ts             IST periods, financial year, labels
+    emissions.ts        physics, ingestion pipeline (batched insert + hourly upsert), SQL aggregation,
+                        comparisons, series, annual projection, overview, alert rules
+    synthetic.ts        synthetic chimney-emission generator (device payload format)
+    simulation.ts       one simulation run (cron / "push a tick"), back-fill, raw-data retention
+    reports.ts          report assembly + CSV + print-ready HTML
+    routes/
+      auth.ts           login (role-based redirect), signup, users
+      factories.ts      industry CRUD (thresholds, limit, details)
+      devices.ts        devices: add (name + IP + chimney diameter) / edit / toggle / delete
+      data.ts           POST /ingest (identified by IP), alerts list / acknowledge / resolve
+      emissions.ts      overview, series, comparisons, live; electricity (Scope 2); reports
+      admin.ts          super-admin overview, platform config, onboarding, simulation switches; simulator API
 ```
 
 ## Key design decisions
 
-* **One ingestion pipeline.** Real ESP32 data, simulated data, batch uploads and seed data all go
-  through `services/emissions.ingest_reading`. Nothing downstream can tell them apart, so what is
-  demonstrated today is what runs with hardware tomorrow.
+* **One ingestion pipeline.** Real device data, simulated data and batch uploads all go through
+  `Ingestor` in `emissions.ts`. Nothing downstream can tell them apart, so what is demonstrated
+  today is what runs with hardware tomorrow.
 * **Hourly roll-up as the source of truth for analytics.** Every reading is folded into
-  `emission_hourly` with an atomic `INSERT … ON CONFLICT DO UPDATE`. Comparisons, alerts and a
-  whole financial-year report read a few thousand rows instead of hundreds of thousands. Raw
-  readings are kept 45 days for drill-down; roll-ups are kept forever.
+  `emission_hourly` with an atomic `INSERT … ON CONFLICT DO UPDATE`. Raw readings are kept 45 days;
+  roll-ups are kept forever.
+* **Aggregation in SQL.** Workers have little CPU per request, so period sums (with pro-rated
+  boundary hours), series buckets and report breakdowns are computed by Postgres; the Worker only
+  receives a few rows per device.
 * **IST-aligned buckets.** Roll-up hours are IST hours (xx:30 UTC) so IST day / week / month /
   financial-year boundaries never split a bucket.
-* **Additive schema sync.** `schema_sync.py` creates new tables and adds missing columns on startup,
-  so an existing database upgrades in place without losing data.
-* **Server-side simulation.** The simulator is an asyncio task in the API process: switching it on
-  in the admin console is enough, no browser needs to stay open. When running several API workers
-  set `DISABLE_SIMULATION_LOOP=1` on all but one.
+* **Simulation from a cron trigger.** Every minute the Worker's `scheduled` handler runs one
+  simulation round (readings at `simulation_interval_sec` spacing inside the minute, back-fill after a
+  gap, one industry's alert rules, raw-data pruning every 6 h). No server needs to stay up.
+* **Schema.** The tables were created by the earlier FastAPI version (`backend-fastapi/app/schema_sync.py`);
+  the Worker uses them as they are.
 
 ## Frontend layout
 

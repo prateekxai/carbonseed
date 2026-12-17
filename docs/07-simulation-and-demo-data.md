@@ -2,7 +2,7 @@
 
 ESP32 hardware is not installed yet. Two mechanisms make the product behave exactly as if it were.
 
-## 1. Demo history (`backend/seed.py`)
+## 1. Demo history (`backend-fastapi/seed.py`)
 
 | Data | Range | Resolution |
 |---|---|---|
@@ -43,17 +43,19 @@ data are skipped unless `--reset` is given.
 
 * **Master switch** (`platform_config.simulation_enabled`) and a **per-industry switch**
   (`factories.simulation_enabled`). Both must be ON.
-* Every `simulation_interval_sec` (default 15 s, 5–300) the background loop generates one reading per
-  switched-ON node of each selected industry and pushes it through the normal ingestion pipeline
-  (roll-up, spike check). Period / annual alert rules run for one industry per tick (round-robin).
-* **Catch-up:** if a node has been silent for more than 2 × its sampling interval (server asleep,
-  simulation was off) the gap is back-filled at the sampling interval (max 3 days) — the same thing a
-  real ESP32 does when it replays its offline buffer. This keeps daily totals continuous.
+* A Cloudflare cron trigger runs the simulation **every minute**. Each run generates readings at
+  `simulation_interval_sec` spacing (default 15 s → 4 readings per device per minute, 5–300 s) for
+  every switched-ON device of each selected industry and pushes them through the normal ingestion
+  pipeline (roll-up, spike check). Period / annual alert rules run for one industry per minute
+  (round-robin). *Push one tick now* runs one round immediately.
+* **Catch-up:** if a device has been silent for more than 2 × its sampling interval (simulation was
+  off) the gap is back-filled at the sampling interval (max 3 days, up to one day per run) — the same
+  thing a real device does when it replays its offline buffer. This keeps daily totals continuous.
 * Switching a device OFF in *Devices* stops its stream; switching it ON starts a fresh window (no back-fill
   for the time it was deliberately off).
 * Raw readings older than 45 days are pruned; roll-ups stay.
 
-## Synthetic model (`services/synthetic.py`)
+## Synthetic model (`backend/src/synthetic.ts`)
 
 ```
 load(t)   continuous: 0.93 + 0.04·sin(2π(h−15)/24), Sunday ×0.97
