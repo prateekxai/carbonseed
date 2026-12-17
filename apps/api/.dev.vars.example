@@ -1,7 +1,0 @@
-# Copy to apps/api/.dev.vars for `npm run dev` (gitignored). Local values only.
-APP_ENV=development
-APP_ORIGIN=http://localhost:5173
-# Local Postgres for development (never Neon from your laptop's dev server unless you mean to)
-DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/carbonseed_dev
-PASSWORD_PEPPER=dev-only-pepper-change-me
-SESSION_SECRET=dev-only-session-secret-change-me

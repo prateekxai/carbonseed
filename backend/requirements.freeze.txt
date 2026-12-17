@@ -1,0 +1,55 @@
+# pip freeze of: /home/prateek/Downloads/carbonseed/backend/.venv
+# Saved by cleanup.sh on 2026-11-13 00:28:13 before deleting the venv
+# Python: 3.11.18
+# Restore:
+#   cd "/home/prateek/Downloads/carbonseed/backend"
+#   python3.11 -m venv .venv        # ya: uv venv -p 3.11 .venv
+#   .venv/bin/python -m pip install -r requirements.freeze.txt
+alembic==1.13.1
+annotated-types==0.7.0
+anyio==4.12.1
+bcrypt==5.0.0
+certifi==2026.1.4
+cffi==2.0.0
+click==8.3.1
+cryptography==46.0.3
+dnspython==2.8.0
+ecdsa==0.19.1
+email-validator==2.3.0
+fastapi==0.109.0
+greenlet==3.3.0
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.7.1
+httpx==0.26.0
+idna==3.11
+Mako==1.3.10
+MarkupSafe==3.0.3
+numpy==1.26.3
+pandas==2.1.4
+passlib==1.7.4
+pip==25.1.1
+psycopg2-binary==2.9.9
+pyasn1==0.6.1
+pycparser==2.23
+pydantic==2.5.3
+pydantic-settings==2.1.0
+pydantic_core==2.14.6
+python-dateutil==2.9.0.post0
+python-dotenv==1.0.0
+python-jose==3.3.0
+python-multipart==0.0.6
+pytz==2025.2
+PyYAML==6.0.3
+rsa==4.9.1
+setuptools==78.1.1
+six==1.17.0
+sniffio==1.3.1
+SQLAlchemy==2.0.25
+starlette==0.35.1
+typing_extensions==4.15.0
+tzdata==2025.3
+uvicorn==0.27.0
+uvloop==0.22.1
+watchfiles==1.1.1
+websockets==16.0
